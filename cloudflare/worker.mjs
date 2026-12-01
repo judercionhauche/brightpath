@@ -38,7 +38,7 @@ function field(key, values, errors) {
   if (errors[key]) attrs += ' aria-invalid="true"';
   let control;
   if (site.options[key]) {
-    const options = ['<option value="">Choose an option (Seleciona uma opção)</option>',
+    const options = ['<option value="">Choose… (Escolhe…)</option>',
       ...site.options[key].map((option, i) => `<option value="${escape(option)}"${values[key] === option ? ' selected' : ''}>${escape(site.englishOptions[key][i])} (${escape(option)})</option>`)];
     control = `<select ${attrs}>${options.join('')}</select>`;
   } else if (key === 'goals') {
@@ -68,7 +68,10 @@ function signupForm(values = {}, errors = {}, id = crypto.randomUUID(), notice =
     ${feedback}
     <form action="/inscrever#inscricao" method="post">
       <input type="hidden" name="submission" value="${escape(id)}">
-      <div class="fields">${fields.map(key => field(key, values, errors)).join('')}</div>
+      <fieldset><legend><b>1</b> About you <span lang="pt-MZ">(Sobre ti)</span></legend>
+        <div class="fields">${fields.slice(0, 4).map(key => field(key, values, errors)).join('')}</div></fieldset>
+      <fieldset><legend><b>2</b> Your learning <span lang="pt-MZ">(A tua aprendizagem)</span></legend>
+        <div class="fields">${fields.slice(4).map(key => field(key, values, errors)).join('')}</div></fieldset>
       <div class="actions">
         <p class="hint">We use your details for registration, class updates and your certificate. <span class="translation" lang="pt-MZ">(Usamos os teus dados para a inscrição, avisos e certificado.)</span></p>
         <button type="submit">Sign up <small lang="pt-MZ">(Inscrever-me)</small></button>
@@ -183,21 +186,32 @@ async function staff(request, url, env) {
   const selected = site.lessons.includes(requested) ? requested : site.lessons[0];
   const dateLabel = new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
   const options = site.lessons.map(lesson => `<option value="${lesson}" ${lesson === selected ? 'selected' : ''}>${dateLabel.format(new Date(lesson))}</option>`).join('');
+  const tally = {P: 0, F: 0};
   const cards = rows.map(row => {
     const present = site.lessons.filter(lesson => marks.get(`${row.id}/${lesson}`) === 'P').length;
-    const current = {P: 'Present', F: 'Absent'}[marks.get(`${row.id}/${selected}`)] || 'Unmarked';
+    const mark = marks.get(`${row.id}/${selected}`) || '';
+    if (mark) tally[mark] += 1;
+    const current = {P: 'Present', F: 'Absent'}[mark] || 'Unmarked';
+    const pressed = value => ` aria-pressed="${mark === value}"`;
     const data = fields.slice(1).map(key => `<dt>${escape(site.fields[key][0])}</dt><dd>${escape(row[key]) || '—'}</dd>`).join('');
-    return `<article class="student" id="student-${row.id}">
-      <h3>${escape(row.name)}</h3><p>${present} / ${site.lessons.length} present · ${current} for this class</p>
+    return `<article class="student${mark ? ' is-' + mark : ''}" id="student-${row.id}">
+      <div><h3>${escape(row.name)}</h3><p>${current} for this class · ${present} / ${site.lessons.length} classes attended</p></div>
       <details><summary>Registration details</summary><dl>${data}</dl></details>
       <form method="post" action="/staff">
       <input type="hidden" name="student" value="${row.id}">
       <input type="hidden" name="lesson" value="${selected}">
-      <button name="mark" value="P">Present</button><button name="mark" value="F">Absent</button><button name="mark" value="clear">Clear</button>
+      <button name="mark" value="P"${pressed('P')}>Present</button><button name="mark" value="F"${pressed('F')}>Absent</button><button name="mark" value="clear">Clear</button>
       </form></article>`;
   }).join('');
-  return page(`<h2 id="inscricao">Staff dashboard</h2><p class="subheading" lang="pt-MZ">(Área da equipa)</p>
-    <p>${rows.length} registered</p><a class="button" href="/staff/workbook.xlsx">Download Excel</a>
+  const unmarked = rows.length - tally.P - tally.F;
+  return page(`<div class="staff-head"><div><h2 id="inscricao">Staff dashboard</h2><p class="subheading" lang="pt-MZ">(Área da equipa)</p></div>
+    <a class="button" href="/staff/workbook.xlsx">Download Excel</a></div>
+    <ul class="stats" aria-label="Summary for ${dateLabel.format(new Date(selected))}">
+      <li><b>${rows.length}</b><span>Registered</span></li>
+      <li class="present"><b>${tally.P}</b><span>Present</span></li>
+      <li class="absent"><b>${tally.F}</b><span>Absent</span></li>
+      <li><b>${unmarked}</b><span>Unmarked</span></li>
+    </ul>
     <form class="lesson-picker" method="get" action="/staff"><label for="lesson">Class date (Data da aula)</label>
     <select id="lesson" name="lesson">${options}</select><button type="submit">View class</button></form>
     ${cards || '<p>No registrations yet.</p>'}`, 200, true);
@@ -219,7 +233,8 @@ export default {
         }
       }
       return page('<h2 id="inscricao">Page unavailable <small lang="pt-MZ">(Página indisponível)</small></h2><p><a href="/">Back to home <small lang="pt-MZ">(Voltar ao início)</small></a></p>', 404);
-    } catch {
+    } catch (error) {
+      console.error('Request failed', path, error);
       return page('<h2 id="inscricao">Please try again</h2><p><a href="/">Back to home</a></p>', 503);
     }
   },

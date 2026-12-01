@@ -95,7 +95,7 @@ def field(key, values, errors):
     if key in errors:
         attrs += ' aria-invalid="true"'
     if key in OPTIONS:
-        options = ['<option value="">Choose an option (Seleciona uma opção)</option>']
+        options = ['<option value="">Choose… (Escolhe…)</option>']
         for option, english in zip(OPTIONS[key], ENGLISH_OPTIONS[key]):
             selected = " selected" if values.get(key) == option else ""
             options.append(f'<option value="{escape(option)}"{selected}>{escape(english)} ({escape(option)})</option>')
@@ -121,7 +121,9 @@ def form(values=None, errors=None, submission=None, notice=""):
     values = values or {}
     errors = errors or {}
     submission = submission or str(uuid4())
-    fields = "".join(field(key, values, errors) for key in FIELDS)
+    keys = list(FIELDS)
+    about = "".join(field(key, values, errors) for key in keys[:4])
+    learning = "".join(field(key, values, errors) for key in keys[4:])
     if errors and not notice:
         notice = "Check the marked fields and try again. (Revê os campos assinalados e envia novamente.)"
     feedback = f'<p class="notice" role="alert">{escape(notice)}</p>' if notice else ""
@@ -132,7 +134,10 @@ def form(values=None, errors=None, submission=None, notice=""):
     {feedback}
     <form action="/inscrever#inscricao" method="post">
       <input type="hidden" name="submission" value="{escape(submission)}">
-      <div class="fields">{fields}</div>
+      <fieldset><legend><b>1</b> About you <span lang="pt-MZ">(Sobre ti)</span></legend>
+        <div class="fields">{about}</div></fieldset>
+      <fieldset><legend><b>2</b> Your learning <span lang="pt-MZ">(A tua aprendizagem)</span></legend>
+        <div class="fields">{learning}</div></fieldset>
       <div class="actions">
         <p class="hint">We use your details for registration, class updates and your certificate. <span class="translation" lang="pt-MZ">(Usamos os teus dados para a inscrição, avisos e certificado.)</span></p>
         <button type="submit">Sign up <small lang="pt-MZ">(Inscrever-me)</small></button>
@@ -214,11 +219,19 @@ def application(environ, start_response):
             return page(start_response, form())
         if path == "/confirmacao":
             return page(start_response, """
-
-                <h2 id="inscricao">You’re signed up!</h2><p class="subheading" lang="pt-MZ">(Inscrição recebida)</p>
-                <p class="intro">Classes start on 10 December on Google Meet. <span class="translation" lang="pt-MZ">(As aulas começam a 10 de dezembro, no Google Meet.)</span></p>
+                <div class="done">
+                  <span class="check" aria-hidden="true">✓</span>
+                  <h2 id="inscricao">You’re signed up!</h2>
+                  <p class="subheading" lang="pt-MZ">(Inscrição recebida)</p>
+                </div>
+                <ol class="next">
+                  <li><span>Save the date: the first class is on <strong>Thursday, 10 December</strong>. <span class="translation" lang="pt-MZ">(Guarda a data: a primeira aula é na quinta-feira, 10 de dezembro.)</span></span></li>
+                  <li><span>Watch your WhatsApp for the Google Meet link. <span class="translation" lang="pt-MZ">(Fica atento ao WhatsApp para receberes o link do Google Meet.)</span></span></li>
+                  <li><span>Your certificate will use the name you entered. <span class="translation" lang="pt-MZ">(O teu certificado terá o nome que indicaste.)</span></span></li>
+                </ol>
                 <a class="button" href="/">Back to home <small lang="pt-MZ">(Voltar ao início)</small></a>
             """)
+
         if path in ASSETS:
             filename, content_type = ASSETS[path]
             return respond(start_response, "200 OK", (ROOT / "static" / filename).read_bytes(), content_type)
