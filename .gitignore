@@ -2,3 +2,7 @@ __pycache__/
 .venv/
 data/
 .env
+node_modules/
+.wrangler/
+.dev.vars*
+cloudflare/generated.mjs

@@ -47,3 +47,17 @@ the dashboard. Entries already in an older workbook require a separate import.
 The included Dockerfile runs Gunicorn. Mount a persistent volume at `/data`
 and configure `BRIGHTPATH_STAFF_PASSCODE` and `BRIGHTPATH_ORIGIN` through the
 host. The app listens on the host-provided `PORT` or port 8000 by default.
+
+## Cloudflare (live site)
+
+The live site runs on Cloudflare Workers with a D1 database (free plan):
+https://brightpath-signup.judercionhauche.workers.dev
+
+- `cloudflare/worker.mjs` serves the same pages as `app.py`; `cloudflare/build.py`
+  copies the HTML template and form choices from the Python app at build time.
+- Signups and attendance live in the D1 database `brightpath-signup`, so they survive redeploys.
+- Deploy changes: `npx wrangler deploy`
+- Change the staff passcode: `npx wrangler secret put BRIGHTPATH_STAFF_PASSCODE`
+- Local preview: put `BRIGHTPATH_STAFF_PASSCODE="..."` in `.dev.vars`, run
+  `npx wrangler d1 migrations apply brightpath-signup --local`, then `npx wrangler dev`.
+- Back up the data: `npx wrangler d1 export brightpath-signup --remote --output backup.sql`
