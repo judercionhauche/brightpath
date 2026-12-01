@@ -1,5 +1,5 @@
 import site from './generated.mjs';
-import { workbook } from './workbook.mjs';
+import { admin } from './admin.mjs';
 
 const fields = Object.keys(site.fields);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -12,7 +12,7 @@ function response(body, status = 200, headers = {}) {
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
-    'Content-Security-Policy': "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+    'Content-Security-Policy': "default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
     ...headers,
   }});
 }
@@ -124,9 +124,9 @@ async function register(request, db) {
   const errors = validate(values);
   if (Object.keys(errors).length) return page(signupForm(values, errors, id), 422);
   try {
-    await db.prepare(`INSERT INTO registrations (submission, ${fields.join(', ')})
-      VALUES (?, ${fields.map(() => '?').join(', ')}) ON CONFLICT(submission) DO NOTHING`)
-      .bind(id, ...fields.map(key => values[key])).run();
+    await db.prepare(`INSERT INTO registrations (submission, ${fields.join(', ')}, created_at)
+      VALUES (?, ${fields.map(() => '?').join(', ')}, ?) ON CONFLICT(submission) DO NOTHING`)
+      .bind(id, ...fields.map(key => values[key]), new Date().toISOString()).run();
   } catch {
     return page(signupForm(values, {}, id, 'We could not save your signup. Try again. (Não foi possível guardar a inscrição. Tenta novamente.)'), 503);
   }
@@ -153,68 +153,7 @@ async function staff(request, url, env) {
       'Content-Type': 'text/plain', 'WWW-Authenticate': 'Basic realm="Bright Path Staff", charset="UTF-8"',
     });
   }
-  const db = env.DB;
-  if (request.method === 'POST' && url.pathname === '/staff') {
-    if (request.headers.get('Origin') !== url.origin) return response(null, 403);
-    const form = await formData(request, 2000);
-    const student = Number(form?.get('student'));
-    const lesson = form?.get('lesson');
-    const mark = form?.get('mark');
-    if (!Number.isSafeInteger(student) || student <= 0 || !site.lessons.includes(lesson) || !['P', 'F', 'clear'].includes(mark)) return response(null, 400);
-    if (!await db.prepare('SELECT id FROM registrations WHERE id = ?').bind(student).first()) return response(null, 404);
-    if (mark === 'clear') {
-      await db.prepare('DELETE FROM attendance WHERE student = ? AND lesson = ?').bind(student, lesson).run();
-    } else {
-      await db.prepare('INSERT INTO attendance VALUES (?, ?, ?) ON CONFLICT(student, lesson) DO UPDATE SET mark=excluded.mark').bind(student, lesson, mark).run();
-    }
-    return response(null, 303, {Location: `/staff?lesson=${lesson}#student-${student}`});
-  }
-  if (request.method !== 'GET') return response(null, 405);
-  const [{results: rows}, {results: attendance}] = await db.batch([
-    db.prepare(`SELECT id, ${fields.join(', ')} FROM registrations ORDER BY id`),
-    db.prepare('SELECT student, lesson, mark FROM attendance'),
-  ]);
-  const marks = new Map(attendance.map(({student, lesson, mark}) => [`${student}/${lesson}`, mark]));
-  if (url.pathname === '/staff/workbook.xlsx') {
-    return response(workbook(rows, marks, site), 200, {
-      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'Content-Disposition': 'attachment; filename="Bright-Path-2026.xlsx"',
-    });
-  }
-
-  const requested = url.searchParams.get('lesson');
-  const selected = site.lessons.includes(requested) ? requested : site.lessons[0];
-  const dateLabel = new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
-  const options = site.lessons.map(lesson => `<option value="${lesson}" ${lesson === selected ? 'selected' : ''}>${dateLabel.format(new Date(lesson))}</option>`).join('');
-  const tally = {P: 0, F: 0};
-  const cards = rows.map(row => {
-    const present = site.lessons.filter(lesson => marks.get(`${row.id}/${lesson}`) === 'P').length;
-    const mark = marks.get(`${row.id}/${selected}`) || '';
-    if (mark) tally[mark] += 1;
-    const current = {P: 'Present', F: 'Absent'}[mark] || 'Unmarked';
-    const pressed = value => ` aria-pressed="${mark === value}"`;
-    const data = fields.slice(1).map(key => `<dt>${escape(site.fields[key][0])}</dt><dd>${escape(row[key]) || '—'}</dd>`).join('');
-    return `<article class="student${mark ? ' is-' + mark : ''}" id="student-${row.id}">
-      <div><h3>${escape(row.name)}</h3><p>${current} for this class · ${present} / ${site.lessons.length} classes attended</p></div>
-      <details><summary>Registration details</summary><dl>${data}</dl></details>
-      <form method="post" action="/staff">
-      <input type="hidden" name="student" value="${row.id}">
-      <input type="hidden" name="lesson" value="${selected}">
-      <button name="mark" value="P"${pressed('P')}>Present</button><button name="mark" value="F"${pressed('F')}>Absent</button><button name="mark" value="clear">Clear</button>
-      </form></article>`;
-  }).join('');
-  const unmarked = rows.length - tally.P - tally.F;
-  return page(`<div class="staff-head"><div><h2 id="inscricao">Staff dashboard</h2><p class="subheading" lang="pt-MZ">(Área da equipa)</p></div>
-    <a class="button" href="/staff/workbook.xlsx">Download Excel</a></div>
-    <ul class="stats" aria-label="Summary for ${dateLabel.format(new Date(selected))}">
-      <li><b>${rows.length}</b><span>Registered</span></li>
-      <li class="present"><b>${tally.P}</b><span>Present</span></li>
-      <li class="absent"><b>${tally.F}</b><span>Absent</span></li>
-      <li><b>${unmarked}</b><span>Unmarked</span></li>
-    </ul>
-    <form class="lesson-picker" method="get" action="/staff"><label for="lesson">Class date (Data da aula)</label>
-    <select id="lesson" name="lesson">${options}</select><button type="submit">View class</button></form>
-    ${cards || '<p>No registrations yet.</p>'}`, 200, true);
+  return admin(request, url, env, {site, fields, response, formData});
 }
 
 export default {
@@ -222,12 +161,12 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
     try {
-      if (path === '/staff' || path === '/staff/workbook.xlsx') return await staff(request, url, env);
+      if (path === '/staff' || path.startsWith('/staff/')) return await staff(request, url, env);
       if (path === '/inscrever' && request.method === 'POST') return await register(request, env.DB);
       if (request.method === 'GET') {
         if (path === '/') return page(signupForm());
         if (path === '/confirmacao') return response(site.confirmation);
-        if (['/static/site.css', '/static/bright-path.webp', '/static/graduation.webp'].includes(path)) {
+        if (['/static/site.css', '/static/admin.css', '/static/staff.js', '/static/bright-path.webp', '/static/graduation.webp'].includes(path)) {
           url.pathname = path.slice('/static'.length);
           return env.ASSETS.fetch(new Request(url, request));
         }
