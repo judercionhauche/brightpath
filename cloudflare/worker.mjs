@@ -24,8 +24,10 @@ function page(content, status = 200, staff = false) {
 const HINTS = {
   name: 'Write it exactly as it should appear on your certificate.',
   whatsapp: 'Include your country code, e.g. +258.',
+  email: 'Each email can only be used once.',
 };
-const OPTIONAL = ['email', 'goals'];
+const OPTIONAL = ['goals'];
+const ALREADY = 'This email is already registered — you’re already signed up! (Este email já está inscrito — já estás inscrito!)';
 
 function field(key, values, errors) {
   const [label, limit] = site.fields[key];
@@ -121,13 +123,23 @@ async function register(request, db) {
     return page(signupForm({}, {}, undefined, 'We could not read the form. Try again. (Não foi possível ler o formulário. Tenta novamente.)'), 400);
   }
   const values = Object.fromEntries(fields.map(key => [key, (form.get(key) || '').trim()]));
+  values.email = values.email.toLowerCase();
   const errors = validate(values);
   if (Object.keys(errors).length) return page(signupForm(values, errors, id), 422);
+  const duplicate = () => page(signupForm(values, {email: ALREADY}, id, ALREADY), 409);
   try {
+    const existing = await db.prepare('SELECT submission FROM registrations WHERE lower(trim(email)) = ?').bind(values.email).first();
+    if (existing) {
+      // The same form sent twice (double tap, refresh) is fine; a new form with a used email is not.
+      return existing.submission === id ? response(null, 303, {Location: '/confirmacao#inscricao'}) : duplicate();
+    }
     await db.prepare(`INSERT INTO registrations (submission, ${fields.join(', ')}, created_at)
       VALUES (?, ${fields.map(() => '?').join(', ')}, ?) ON CONFLICT(submission) DO NOTHING`)
       .bind(id, ...fields.map(key => values[key]), new Date().toISOString()).run();
-  } catch {
+  } catch (error) {
+    // Two forms with the same email at the same moment: the unique index stops the second one.
+    if (/UNIQUE constraint failed/i.test(String(error?.message))) return duplicate();
+    console.error('Could not save signup', error);
     return page(signupForm(values, {}, id, 'We could not save your signup. Try again. (Não foi possível guardar a inscrição. Tenta novamente.)'), 503);
   }
   return response(null, 303, {Location: '/confirmacao#inscricao'});

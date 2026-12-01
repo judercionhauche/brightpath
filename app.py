@@ -78,7 +78,7 @@ def database():
 def field(key, values, errors):
     label, limit = FIELDS[key]
     value = escape(values.get(key, ""))
-    optional = key in ("email", "goals")
+    optional = key == "goals"
     required = "" if optional else " required"
     hint = {
         "name": "Write it exactly as it should appear on your certificate.",
@@ -149,7 +149,7 @@ def validate(values):
     errors = {}
     for key, (_, limit) in FIELDS.items():
         value = values[key]
-        if not value and key not in ("email", "goals"):
+        if not value and key != "goals":
             errors[key] = "Fill in this field. (Preenche este campo.)"
         elif len(value) > limit or "\x00" in value:
             errors[key] = "Check the text in this field. (Revê o texto deste campo.)"
