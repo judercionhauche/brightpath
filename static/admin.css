@@ -15,7 +15,7 @@
   --ok-wash: #e3f2e8;
   --bad: #b23a2a;
   --bad-wash: #fbe7e3;
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Noto Serif", serif;
+  --serif: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; /* same font as the header */
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font: 15px/1.5 var(--sans);
   color: var(--text);
@@ -58,7 +58,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---------- Page intro ---------- */
 .intro { margin-bottom: 22px; }
 .eyebrow { margin: 0 0 6px; color: var(--bronze); font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
-.intro h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(2rem, 6vw, 2.9rem); letter-spacing: -.02em; line-height: 1.05; }
+.intro h1 { font-family: var(--serif); font-weight: 650; font-size: clamp(2rem, 6vw, 2.9rem); letter-spacing: -.03em; line-height: 1.05; }
 .lead { margin: 8px 0 0; color: var(--muted); font-size: 1rem; }
 
 /* ---------- KPI cards ---------- */
@@ -66,7 +66,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .kpis article { padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
 .kpis span { display: block; color: var(--muted); font-size: .78rem; font-weight: 650; }
 .kpis span i { display: block; color: var(--soft); font-style: normal; font-weight: 450; font-size: .92em; }
-.kpis b { display: block; margin: 8px 0 2px; font-family: var(--serif); font-size: 2.1rem; font-weight: 500; line-height: 1; letter-spacing: -.02em; }
+.kpis b { display: block; margin: 8px 0 2px; font-family: var(--serif); font-size: 2.1rem; font-weight: 650; line-height: 1; letter-spacing: -.03em; }
 .kpis b em { color: var(--soft); font-style: normal; font-size: .55em; }
 .kpis small { color: var(--muted); font-size: .8rem; display: block; }
 
@@ -138,7 +138,7 @@ progress::-moz-progress-bar { background: var(--gold); border-radius: 99px; }
   text-decoration: none; scroll-snap-align: start; line-height: 1.15;
 }
 .chip small { color: var(--soft); font-size: .66rem; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; }
-.chip b { font-family: var(--serif); font-size: 1.35rem; font-weight: 500; }
+.chip b { font-family: var(--serif); font-size: 1.35rem; font-weight: 650; }
 .chip.past:not(.marked) { opacity: .65; }
 .chip.marked::after { content: ""; position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
 .chip.today { border-color: var(--gold); }
@@ -148,7 +148,7 @@ progress::-moz-progress-bar { background: var(--gold); border-radius: 99px; }
 .tally { display: grid; gap: 12px; margin-bottom: 14px; }
 .tally-nums { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 .tally-nums p { margin: 0; color: var(--muted); font-size: .85rem; font-weight: 600; }
-.tally-nums b { margin-right: 4px; color: var(--text); font-family: var(--serif); font-size: 1.6rem; font-weight: 500; vertical-align: -2px; }
+.tally-nums b { margin-right: 4px; color: var(--text); font-family: var(--serif); font-size: 1.6rem; font-weight: 650; vertical-align: -2px; }
 .tally-nums .present b { color: var(--ok); }
 .tally-nums .absent b { color: var(--bad); }
 .stack { display: block; width: 100%; height: 8px; border-radius: 4px; overflow: hidden; }

@@ -12,7 +12,7 @@
   --line: #ece4d7;
   --field: #ddd3c4;
   --error: #a3301f;
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Noto Serif", serif;
+  --serif: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; /* same font as the header */
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font: 15px/1.5 var(--sans);
   color: var(--text);
@@ -60,7 +60,7 @@ h1, h2 { margin: 0; }
 .intro { margin-bottom: 22px; }
 .eyebrow { margin: 0 0 8px; color: var(--bronze); font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 .eyebrow span { letter-spacing: .04em; text-transform: none; font-weight: 500; color: var(--soft); font-size: 1.1em; }
-.intro h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(2.4rem, 9vw, 3.6rem); letter-spacing: -.02em; line-height: 1.02; }
+.intro h1 { font-family: var(--serif); font-weight: 650; font-size: clamp(2.4rem, 9vw, 3.6rem); letter-spacing: -.03em; line-height: 1.02; }
 .intro h1 em { color: var(--bronze); font-style: italic; }
 .lead { margin: 10px 0 0; max-width: 60ch; color: var(--muted); font-size: 1.02rem; }
 .lead span { display: block; color: var(--soft); font-size: .9em; margin-top: 2px; }
@@ -70,7 +70,7 @@ h1, h2 { margin: 0; }
 .kpis article { padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
 .kpis span { display: block; color: var(--muted); font-size: .78rem; font-weight: 650; }
 .kpis span i { display: block; color: var(--soft); font-style: normal; font-weight: 450; font-size: .92em; }
-.kpis b { display: block; margin: 8px 0 2px; font-family: var(--serif); font-size: 2.1rem; font-weight: 500; line-height: 1; letter-spacing: -.02em; }
+.kpis b { display: block; margin: 8px 0 2px; font-family: var(--serif); font-size: 2.1rem; font-weight: 650; line-height: 1; letter-spacing: -.03em; }
 .kpis small { display: block; color: var(--muted); font-size: .8rem; }
 .kpis small span { display: inline; font-size: 1em; color: var(--soft); font-weight: 450; }
 
@@ -84,14 +84,14 @@ h1, h2 { margin: 0; }
 
 .instructor { display: flex; align-items: center; gap: 14px; padding: 14px; }
 .instructor img { width: 72px; height: 72px; flex: none; border-radius: 14px; object-fit: cover; object-position: center 10%; }
-.instructor h2 { font-family: var(--serif); font-weight: 500; font-size: 1.3rem; }
+.instructor h2 { font-family: var(--serif); font-weight: 650; font-size: 1.3rem; }
 .instructor p { margin: 2px 0 0; color: var(--muted); font-size: .85rem; }
 .instructor p span { color: var(--soft); }
 
 .chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .chips li { display: grid; justify-items: center; padding: 7px 0 8px; border: 1px solid var(--line); border-radius: 12px; line-height: 1.15; }
 .chips small { color: var(--soft); font-size: .64rem; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; }
-.chips b { font-family: var(--serif); font-size: 1.25rem; font-weight: 500; }
+.chips b { font-family: var(--serif); font-size: 1.25rem; font-weight: 650; }
 .chips li:first-child { background: var(--text); border-color: var(--text); color: #fff; }
 .chips li:first-child small { color: #d8cbb7; }
 
@@ -105,7 +105,7 @@ h1, h2 { margin: 0; }
 
 /* ---------- Signup form card ---------- */
 .signup { padding: 24px 18px 22px; }
-.signup h2 { font-family: var(--serif); font-weight: 500; font-size: clamp(1.9rem, 7vw, 2.4rem); letter-spacing: -.02em; line-height: 1.05; }
+.signup h2 { font-family: var(--serif); font-weight: 650; font-size: clamp(1.9rem, 7vw, 2.4rem); letter-spacing: -.03em; line-height: 1.05; }
 .subheading { margin: 4px 0 0; color: var(--soft); font-size: .92rem; }
 .signup .intro { margin: 10px 0 22px; color: var(--muted); max-width: 52ch; }
 .translation { display: block; margin-top: 2px; color: var(--soft); font-size: .86em; }
@@ -244,7 +244,7 @@ button:active { transform: translateY(1px); }
 .confetti i:nth-child(14) { left: 50%; animation-duration: 10s;  animation-delay: -8s; }
 
 .cd-kicker { margin: 0; color: #f3d08a; font-size: .72rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
-.countdown h2 { margin: 6px 0 16px; font-family: var(--serif); font-weight: 500; font-size: clamp(1.5rem, 5.5vw, 1.9rem); line-height: 1.1; letter-spacing: -.01em; }
+.countdown h2 { margin: 6px 0 16px; font-family: var(--serif); font-weight: 650; font-size: clamp(1.5rem, 5.5vw, 1.9rem); line-height: 1.1; letter-spacing: -.01em; }
 .countdown h2 span { display: block; margin-top: 3px; font-family: var(--sans); font-size: .5em; color: #d9c5a3; letter-spacing: 0; }
 .cd-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .cd-grid[hidden] { display: none; }
@@ -255,7 +255,7 @@ button:active { transform: translateY(1px); }
   box-shadow: inset 0 1px 0 #ffffff1a;
 }
 .cd-unit b {
-  display: block; font-family: var(--serif); font-weight: 500; font-size: clamp(2rem, 9vw, 2.9rem); line-height: 1;
+  display: block; font-family: var(--serif); font-weight: 650; font-size: clamp(2rem, 9vw, 2.9rem); line-height: 1;
   font-variant-numeric: tabular-nums; letter-spacing: -.02em;
   background: linear-gradient(180deg, #fff3d4 10%, #e9b866 95%); -webkit-background-clip: text; background-clip: text; color: transparent;
 }

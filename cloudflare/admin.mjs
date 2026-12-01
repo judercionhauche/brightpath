@@ -53,7 +53,7 @@ function shell(active, title, content) {
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f7f2ea">
 <title>${escape(title)} · Bright Path Admin</title>
-<link rel="stylesheet" href="/static/admin.css?v=2">
+<link rel="stylesheet" href="/static/admin.css?v=3">
 <script src="/static/staff.js?v=2" defer></script>
 </head>
 <body>
