@@ -168,7 +168,7 @@ async function staff(request, url, env) {
       'Content-Type': 'text/plain', 'WWW-Authenticate': 'Basic realm="Bright Path Staff", charset="UTF-8"',
     });
   }
-  return admin(request, url, env, {site, fields, response, formData});
+  return admin(request, url, env, {site, fields, response, formData, field, validate});
 }
 
 export default {

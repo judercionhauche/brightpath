@@ -1,6 +1,7 @@
 // Staff admin: overview, attendance and students. Rendered on the server;
 // /static/staff.js adds instant marking and search on top when it loads.
 import { workbook } from './workbook.mjs';
+import { checkEmail } from './email.mjs';
 
 const OFFSET = 2 * 60 * 60 * 1000; // Maputo is UTC+2 all year
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -52,8 +53,8 @@ function shell(active, title, content) {
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f7f2ea">
 <title>${escape(title)} · Bright Path Admin</title>
-<link rel="stylesheet" href="/static/admin.css?v=1">
-<script src="/static/staff.js?v=1" defer></script>
+<link rel="stylesheet" href="/static/admin.css?v=2">
+<script src="/static/staff.js?v=2" defer></script>
 </head>
 <body>
 <header class="bar">
@@ -244,7 +245,7 @@ function attendance(rows, marks, site, requested) {
   : '<p class="empty card">No students have signed up yet.</p>'}`;
 }
 
-function students(rows, marks, site, query) {
+function students(rows, marks, site, query, done) {
   const lessons = site.lessons;
   const q = (query || '').trim().toLowerCase();
   const shown = q ? rows.filter(row => [row.name, row.location, row.whatsapp, row.email].some(v => v.toLowerCase().includes(q))) : rows;
@@ -264,15 +265,28 @@ function students(rows, marks, site, query) {
         </summary>
         <div class="more">
           <dl>${info}</dl>
-          <a class="wa" href="${whatsappLink(row.whatsapp)}" target="_blank" rel="noopener">WhatsApp ${escape(row.whatsapp)}</a>
+          <div class="actions-row">
+            <a class="wa" href="${whatsappLink(row.whatsapp)}" target="_blank" rel="noopener">WhatsApp ${escape(row.whatsapp)}</a>
+            <a class="ghost small" href="/staff/students/${row.id}/edit">Edit <span lang="pt-MZ">· Editar</span></a>
+            <form method="post" action="/staff/students/${row.id}/delete" data-confirm="Delete ${escape(row.name)}? This also removes their attendance and cannot be undone.">
+              <button class="danger small">Delete <span lang="pt-MZ">· Apagar</span></button>
+            </form>
+          </div>
         </div>
       </details>
     </li>`;
   }).join('');
+  const flash = {
+    added: 'Student added. (Aluno adicionado.)',
+    updated: 'Student updated. (Aluno atualizado.)',
+    deleted: 'Student deleted. They are no longer in the Excel file. (Aluno apagado.)',
+  }[done];
   return `
+  ${flash ? `<p class="flash" role="status">${flash}</p>` : ''}
   <section class="intro row-intro">
     <div><p class="eyebrow">Students · Alunos</p><h1>${plural(rows.length, 'student')}</h1>
-    <p class="lead">Tap a name to see details and message them on WhatsApp.</p></div>
+    <p class="lead">Tap a name to see details, edit, delete or message them on WhatsApp.</p></div>
+    <a class="excel add" href="/staff/students/new">+ Add student <span lang="pt-MZ">· Adicionar</span></a>
   </section>
   <form class="toolbar" method="get" action="/staff/students">
     <label class="search"><span class="sr">Search students</span><input type="search" name="q" value="${escape(query || '')}" placeholder="Search name, city or number… (Procurar)" data-filter=".student" autocomplete="off"></label>
@@ -281,7 +295,28 @@ function students(rows, marks, site, query) {
   <p class="empty${shown.length ? ' hidden' : ''}" data-empty>${rows.length ? 'No students match that search.' : 'No students have signed up yet.'}</p>`;
 }
 
-export async function admin(request, url, env, {site, fields, response, formData}) {
+function studentForm(fields, field, values, errors, id) {
+  const editing = Boolean(id);
+  const action = editing ? `/staff/students/${id}/edit` : '/staff/students/new';
+  const notice = Object.keys(errors).length
+    ? '<p class="notice" role="alert">Check the marked fields and try again. (Revê os campos assinalados.)</p>' : '';
+  return `
+  <section class="intro">
+    <p class="eyebrow"><a href="/staff/students">← Students</a></p>
+    <h1>${editing ? `Edit ${escape(values.name || 'student')}` : 'Add a student'}</h1>
+    <p class="lead">${editing ? 'Changes appear in the dashboard and the Excel file straight away.' : 'Use this for students who sign up by phone or in person.'}</p>
+  </section>
+  <form class="card student-form" method="post" action="${action}">
+    ${notice}
+    <div class="fields">${fields.map(key => field(key, values, errors)).join('')}</div>
+    <div class="form-actions">
+      <a class="ghost" href="/staff/students">Cancel</a>
+      <button class="excel">${editing ? 'Save changes' : 'Add student'}</button>
+    </div>
+  </form>`;
+}
+
+export async function admin(request, url, env, {site, fields, response, formData, field, validate}) {
   const db = env.DB;
   const html = body => response(body);
 
@@ -311,6 +346,60 @@ export async function admin(request, url, env, {site, fields, response, formData
     }
     return response(null, 303, {Location: `/staff/attendance?lesson=${lesson}#student-${student}`});
   }
+  const manage = url.pathname.match(/^\/staff\/students\/(?:new|(\d+)\/(edit|delete))$/);
+  if (manage) {
+    const id = manage[1] ? Number(manage[1]) : null;
+    const existing = id && await db.prepare(`SELECT id, ${fields.join(', ')} FROM registrations WHERE id = ?`).bind(id).first();
+    if (id && !existing) return response(null, 303, {Location: '/staff/students'});
+    const view = (values, errors, status = 200) =>
+      response(shell('students', id ? 'Edit student' : 'Add student', studentForm(fields, field, values, errors, id)), status);
+
+    if (request.method === 'GET') {
+      if (manage[2] === 'delete') return response(null, 303, {Location: '/staff/students'});
+      return view(existing || {}, {});
+    }
+    if (request.method !== 'POST') return response(null, 405);
+    if (request.headers.get('Origin') !== url.origin) return response(null, 403);
+
+    if (manage[2] === 'delete') {
+      await db.batch([
+        db.prepare('DELETE FROM attendance WHERE student = ?').bind(id),
+        db.prepare('DELETE FROM registrations WHERE id = ?').bind(id),
+      ]);
+      return response(null, 303, {Location: '/staff/students?done=deleted'});
+    }
+
+    const form = await formData(request, 24000);
+    if (!form) return view(existing || {}, {name: 'We could not read the form. Try again.'}, 400);
+    const values = Object.fromEntries(fields.map(key => [key, (form.get(key) || '').trim()]));
+    values.email = values.email.toLowerCase();
+    const errors = validate(values);
+    if (!errors.email && values.email !== existing?.email) {
+      const problem = await checkEmail(values.email);
+      if (problem) errors.email = problem;
+    }
+    const taken = 'Another student already uses this email. (Outro aluno já usa este email.)';
+    if (!errors.email) {
+      const other = await db.prepare('SELECT id FROM registrations WHERE lower(trim(email)) = ? AND id IS NOT ?').bind(values.email, id).first();
+      if (other) errors.email = taken;
+    }
+    if (Object.keys(errors).length) return view(values, errors, 422);
+    try {
+      if (id) {
+        await db.prepare(`UPDATE registrations SET ${fields.map(key => `${key} = ?`).join(', ')} WHERE id = ?`)
+          .bind(...fields.map(key => values[key]), id).run();
+      } else {
+        await db.prepare(`INSERT INTO registrations (submission, ${fields.join(', ')}, created_at)
+          VALUES (?, ${fields.map(() => '?').join(', ')}, ?)`)
+          .bind('admin-' + crypto.randomUUID(), ...fields.map(key => values[key]), new Date().toISOString()).run();
+      }
+    } catch (error) {
+      if (/UNIQUE constraint failed/i.test(String(error?.message))) return view(values, {email: taken}, 409);
+      throw error;
+    }
+    return response(null, 303, {Location: `/staff/students?done=${id ? 'updated' : 'added'}`});
+  }
+
   if (request.method !== 'GET') return response(null, 405);
 
   const [{results: rows}, {results: list}] = await db.batch([
@@ -330,7 +419,7 @@ export async function admin(request, url, env, {site, fields, response, formData
     case '/staff/attendance':
       return html(shell('attendance', 'Attendance', attendance(rows, marks, site, url.searchParams.get('lesson'))));
     case '/staff/students':
-      return html(shell('students', 'Students', students(rows, marks, site, url.searchParams.get('q'))));
+      return html(shell('students', 'Students', students(rows, marks, site, url.searchParams.get('q'), url.searchParams.get('done'))));
     default:
       return response('Not found', 404, {'Content-Type': 'text/plain'});
   }

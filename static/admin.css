@@ -231,3 +231,49 @@ progress::-moz-progress-bar { background: var(--gold); border-radius: 99px; }
   .segmented button { flex: 1; min-height: 42px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---------- Add / edit / delete students ---------- */
+.row-intro { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; }
+.excel.add { padding: 11px 18px; }
+.excel.add span, .small span { color: #ffffffa8; font-weight: 450; }
+.intro .eyebrow a { text-decoration: none; }
+.flash {
+  margin: 0 0 18px; padding: 12px 16px; border: 1px solid #bfe0cb; border-radius: 14px;
+  background: var(--ok-wash); color: #1d5c39; font-weight: 600; font-size: .92rem;
+}
+.actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.actions-row form { margin: 0; }
+.small { min-height: 34px; padding: 6px 14px; font-size: .8rem; border-radius: 999px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+.ghost.small span { color: var(--soft); }
+.danger { border: 1px solid #f0c9c1; background: var(--bad-wash); color: var(--bad); }
+.danger:hover { background: #f7d6cf; }
+.danger span { color: #c56a5c !important; }
+
+.student-form { display: grid; gap: 20px; max-width: 820px; padding: 24px; }
+.student-form .fields { display: grid; grid-template-columns: 1fr; gap: 16px; }
+.student-form label { display: block; margin-bottom: 6px; font-size: .88rem; font-weight: 650; }
+.student-form label > span:not(.translation) { color: var(--soft); font-weight: 500; font-size: .8rem; }
+.student-form .translation { display: block; color: var(--soft); font-size: .76rem; font-weight: 450; margin-top: 1px; }
+.student-form input, .student-form select, .student-form textarea {
+  display: block; width: 100%; min-height: 46px; padding: 10px 14px;
+  border: 1px solid var(--field); border-radius: 12px; background: #fdfbf8; color: var(--text); font: inherit; font-size: 16px;
+}
+.student-form select {
+  appearance: none; -webkit-appearance: none; padding-right: 40px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 20px) 52%, calc(100% - 14px) 52%; background-size: 6px 6px; background-repeat: no-repeat;
+}
+.student-form textarea { min-height: 96px; resize: vertical; }
+.student-form input:focus, .student-form select:focus, .student-form textarea:focus { outline: none; background: #fff; border-color: var(--bronze); box-shadow: 0 0 0 4px #d9ac5c33; }
+.student-form .hint { margin: 6px 0 0; color: var(--muted); font-size: .8rem; }
+.student-form [aria-invalid="true"] { border-color: var(--bad); background: #fff8f6; }
+.student-form .error { margin: 6px 0 0; color: var(--bad); font-size: .84rem; font-weight: 600; }
+.student-form .notice { margin: 0; padding: 12px 14px; border: 1px solid #efc4ba; border-left: 4px solid var(--bad); border-radius: 10px; background: #fff4f1; font-size: .92rem; }
+.form-actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 18px; border-top: 1px solid var(--line); }
+.form-actions .excel { border: 0; padding: 11px 22px; cursor: pointer; }
+.form-actions .ghost { display: inline-flex; align-items: center; text-decoration: none; }
+@media (min-width: 640px) {
+  .student-form { padding: 30px; }
+  .student-form .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .student-form .wide { grid-column: 1 / -1; }
+}
