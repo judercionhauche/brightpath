@@ -6,44 +6,75 @@
 <meta name="description" content="Sign up for 12 free online English classes for work with Bright Path Solutions, 10 December 2026 to 7 January 2027.">
 <meta name="theme-color" content="#f7f2ea">
 <title>Sign up | Bright Path Solutions</title>
-<link rel="stylesheet" href="/static/site.css?v=3">
+<link rel="stylesheet" href="/static/site.css?v=4">
 </head>
 <body>
-<header class="masthead">
-  <a class="brand-link" href="/" aria-label="Bright Path Solutions home"><img class="brand" src="/static/bright-path.webp" alt="Bright Path Solutions" width="112" height="84"></a>
-  <a class="top-link" href="/#inscricao">Sign up free <span aria-hidden="true">→</span></a>
+<header class="bar">
+  <a class="logo" href="/"><img src="/static/bright-path.webp" alt="" width="112" height="84"><span>Bright Path <b>Solutions</b></span></a>
+  <nav aria-label="Page">
+    <a href="/#inscricao">Sign up <span lang="pt-MZ">Inscrição</span></a>
+    <a href="/#datas">Dates <span lang="pt-MZ">Datas</span></a>
+    <a href="/#formador">Instructor <span lang="pt-MZ">Formador</span></a>
+  </nav>
+  <a class="cta" href="/#inscricao">Join free <span aria-hidden="true">→</span></a>
 </header>
 <main class="$layout">
-  <section class="hero" aria-labelledby="programa">
-    <div class="hero-copy">
-      <p class="kicker">Thanksgiving English Classes <span lang="pt-MZ">· Aulas de Ação de Graças</span></p>
-      <h1 id="programa">Speak English <em>with confidence.</em></h1>
-      <p class="lede">Practise English for work and learn to present your ideas. <span class="translation" lang="pt-MZ">Pratica inglês para o trabalho e aprende a apresentar as tuas ideias.</span></p>
-      <ul class="meta" aria-label="Class details">
-        <li><strong>12</strong> free classes</li>
-        <li>10 Dec – 7 Jan</li>
-        <li>Google Meet</li>
-      </ul>
-      <a class="jump" href="#inscricao">Sign up — it’s free <small lang="pt-MZ">(Inscreve-te, é grátis)</small></a>
-    </div>
-    <div class="hero-foot">
-      <figure class="instructor">
-        <div class="arch"><img src="/static/graduation.webp" alt="Judercio Nhauche at his graduation" width="868" height="1400"></div>
-        <figcaption><small>Your instructor <span lang="pt-MZ">(O teu formador)</span></small> Judercio Nhauche</figcaption>
-      </figure>
-      <details class="dates">
-        <summary>See all 12 dates <span lang="pt-MZ">(Ver as datas)</span></summary>
-        <dl>
-          <div><dt>Dec</dt><dd>10 · 14 · 15 · 16 · 17 · 28 · 29 · 30</dd></div>
-          <div><dt>Jan</dt><dd>4 · 5 · 6 · 7</dd></div>
-        </dl>
-      </details>
-    </div>
+  <section class="intro" aria-labelledby="programa">
+    <p class="eyebrow">Thanksgiving English Classes · <span lang="pt-MZ">Aulas de Ação de Graças</span></p>
+    <h1 id="programa">Speak English <em>with confidence.</em></h1>
+    <p class="lead">Practise English for work and learn to present your ideas. <span lang="pt-MZ">Pratica inglês para o trabalho e aprende a apresentar as tuas ideias.</span></p>
   </section>
-  <section class="signup" aria-labelledby="inscricao">
-    $content
+
+  <section class="kpis" aria-label="Class details">
+    <article><span>Classes <i lang="pt-MZ">Aulas</i></span><b>12</b><small>10 Dec – 7 Jan</small></article>
+    <article><span>Price <i lang="pt-MZ">Preço</i></span><b>Free</b><small>0 MT</small></article>
+    <article><span>Where <i lang="pt-MZ">Onde</i></span><b>Online</b><small>Google Meet</small></article>
+    <article><span>First class <i lang="pt-MZ">Primeira aula</i></span><b>10 Dec</b><small>Thursday <span lang="pt-MZ">· quinta-feira</span></small></article>
   </section>
+
+  <div class="grid">
+    <section class="card signup" aria-labelledby="inscricao">
+      $content
+    </section>
+
+    <aside class="side">
+      <article class="card instructor" id="formador">
+        <img src="/static/graduation.webp" alt="Judercio Nhauche at his graduation" width="868" height="1400">
+        <div>
+          <h2>Judercio Nhauche</h2>
+          <p>Your instructor <span lang="pt-MZ">· O teu formador</span></p>
+        </div>
+      </article>
+
+      <article class="card" id="datas">
+        <header><h2>12 class dates</h2><small lang="pt-MZ">Datas das aulas</small></header>
+        <ol class="chips">
+          <li><small>Thu</small><b>10</b><small>Dec</small></li>
+          <li><small>Mon</small><b>14</b><small>Dec</small></li>
+          <li><small>Tue</small><b>15</b><small>Dec</small></li>
+          <li><small>Wed</small><b>16</b><small>Dec</small></li>
+          <li><small>Thu</small><b>17</b><small>Dec</small></li>
+          <li><small>Mon</small><b>28</b><small>Dec</small></li>
+          <li><small>Tue</small><b>29</b><small>Dec</small></li>
+          <li><small>Wed</small><b>30</b><small>Dec</small></li>
+          <li><small>Mon</small><b>4</b><small>Jan</small></li>
+          <li><small>Tue</small><b>5</b><small>Jan</small></li>
+          <li><small>Wed</small><b>6</b><small>Jan</small></li>
+          <li><small>Thu</small><b>7</b><small>Jan</small></li>
+        </ol>
+      </article>
+
+      <article class="card">
+        <header><h2>How it works</h2><small lang="pt-MZ">Como funciona</small></header>
+        <ol class="steps">
+          <li><b>Sign up</b> with the form. <span lang="pt-MZ">Inscreve-te no formulário.</span></li>
+          <li><b>Get the link</b> for Google Meet. <span lang="pt-MZ">Recebe o link do Google Meet.</span></li>
+          <li><b>Join</b> from your phone or computer. <span lang="pt-MZ">Participa no telemóvel ou computador.</span></li>
+        </ol>
+      </article>
+    </aside>
+  </div>
 </main>
-<footer><span>© 2026 Bright Path Solutions</span> <a href="/staff">Staff <span lang="pt-MZ">(Equipa)</span></a></footer>
+<footer class="foot"><span>© 2026 Bright Path Solutions</span> <a href="/staff">Staff <span lang="pt-MZ">(Equipa)</span></a></footer>
 </body>
 </html>
