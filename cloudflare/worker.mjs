@@ -1,5 +1,6 @@
 import site from './generated.mjs';
 import { admin } from './admin.mjs';
+import { checkEmail } from './email.mjs';
 
 const fields = Object.keys(site.fields);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -24,7 +25,7 @@ function page(content, status = 200, staff = false) {
 const HINTS = {
   name: 'Write it exactly as it should appear on your certificate.',
   whatsapp: 'Include your country code, e.g. +258.',
-  email: 'Each email can only be used once.',
+  email: 'Use your real email. Each email can only be used once.',
 };
 const OPTIONAL = ['goals'];
 const ALREADY = 'This email is already registered — you’re already signed up! (Este email já está inscrito — já estás inscrito!)';
@@ -126,6 +127,8 @@ async function register(request, db) {
   values.email = values.email.toLowerCase();
   const errors = validate(values);
   if (Object.keys(errors).length) return page(signupForm(values, errors, id), 422);
+  const emailProblem = await checkEmail(values.email);
+  if (emailProblem) return page(signupForm(values, {email: emailProblem}, id), 422);
   const duplicate = () => page(signupForm(values, {email: ALREADY}, id, ALREADY), 409);
   try {
     const existing = await db.prepare('SELECT submission FROM registrations WHERE lower(trim(email)) = ?').bind(values.email).first();
