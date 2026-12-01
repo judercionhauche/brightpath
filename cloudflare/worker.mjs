@@ -181,7 +181,7 @@ export default {
       if (request.method === 'GET') {
         if (path === '/') return page(signupForm());
         if (path === '/confirmacao') return response(site.confirmation);
-        if (['/static/site.css', '/static/admin.css', '/static/staff.js', '/static/bright-path.webp', '/static/graduation.webp'].includes(path)) {
+        if (['/static/site.css', '/static/admin.css', '/static/staff.js', '/static/countdown.js', '/static/bright-path.webp', '/static/graduation.webp'].includes(path)) {
           url.pathname = path.slice('/static'.length);
           return env.ASSETS.fetch(new Request(url, request));
         }

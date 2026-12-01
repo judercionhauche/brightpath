@@ -193,6 +193,111 @@ button:active { transform: translateY(1px); }
   html { scroll-padding-top: 120px; }
 }
 
+/* ---------- Countdown ---------- */
+.layout > .intro { display: grid; gap: 22px; }
+@property --cd-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.countdown {
+  position: relative; isolation: isolate; overflow: hidden;
+  padding: 22px 20px 20px; border-radius: 24px; color: #fff6e6;
+  background:
+    radial-gradient(120% 140% at 100% 0%, #6b4519 0%, transparent 55%),
+    radial-gradient(90% 120% at 0% 100%, #3d2511 0%, transparent 60%),
+    #1d1713;
+  box-shadow: 0 30px 60px -28px #4a2d0fa6, 0 2px 6px #1d171326;
+}
+/* Gold light running around the border */
+.countdown::before {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  padding: 1.5px; border-radius: inherit;
+  background: conic-gradient(from var(--cd-angle), #f3d08a33 0deg, #f3d08a33 200deg, #ffe3a3 260deg, #fff4d6 280deg, #f3d08a33 330deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: cd-spin 6s linear infinite;
+}
+/* Soft breathing glow */
+.countdown::after {
+  content: ""; position: absolute; z-index: -1; right: -60px; top: -60px; width: 220px; height: 220px;
+  border-radius: 50%; background: radial-gradient(circle, #e9b75f55, transparent 70%);
+  animation: cd-breathe 4s ease-in-out infinite;
+}
+.confetti { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.confetti i {
+  position: absolute; top: -16px; width: 6px; height: 11px; border-radius: 2px;
+  background: #f3d08a; opacity: .85; animation: cd-fall 7s linear infinite;
+}
+.confetti i:nth-child(4n+2) { background: #fff1d6; width: 5px; height: 5px; border-radius: 50%; }
+.confetti i:nth-child(4n+3) { background: #e8916b; }
+.confetti i:nth-child(4n+4) { background: #a9d3ad; height: 8px; }
+.confetti i:nth-child(1)  { left: 6%;  animation-duration: 7.5s; animation-delay: -1s; }
+.confetti i:nth-child(2)  { left: 14%; animation-duration: 6s;   animation-delay: -4s; }
+.confetti i:nth-child(3)  { left: 22%; animation-duration: 8.5s; animation-delay: -2.5s; }
+.confetti i:nth-child(4)  { left: 30%; animation-duration: 6.8s; animation-delay: -6s; }
+.confetti i:nth-child(5)  { left: 38%; animation-duration: 9s;   animation-delay: -3s; }
+.confetti i:nth-child(6)  { left: 46%; animation-duration: 7.2s; animation-delay: -5.5s; }
+.confetti i:nth-child(7)  { left: 54%; animation-duration: 6.4s; animation-delay: -.5s; }
+.confetti i:nth-child(8)  { left: 62%; animation-duration: 8s;   animation-delay: -7s; }
+.confetti i:nth-child(9)  { left: 70%; animation-duration: 7s;   animation-delay: -2s; }
+.confetti i:nth-child(10) { left: 78%; animation-duration: 9.5s; animation-delay: -4.5s; }
+.confetti i:nth-child(11) { left: 85%; animation-duration: 6.6s; animation-delay: -1.5s; }
+.confetti i:nth-child(12) { left: 91%; animation-duration: 8.2s; animation-delay: -6.5s; }
+.confetti i:nth-child(13) { left: 96%; animation-duration: 7.8s; animation-delay: -3.5s; }
+.confetti i:nth-child(14) { left: 50%; animation-duration: 10s;  animation-delay: -8s; }
+
+.cd-kicker { margin: 0; color: #f3d08a; font-size: .72rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+.countdown h2 { margin: 6px 0 16px; font-family: var(--serif); font-weight: 500; font-size: clamp(1.5rem, 5.5vw, 1.9rem); line-height: 1.1; letter-spacing: -.01em; }
+.countdown h2 span { display: block; margin-top: 3px; font-family: var(--sans); font-size: .5em; color: #d9c5a3; letter-spacing: 0; }
+.cd-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.cd-grid[hidden] { display: none; }
+.cd-unit {
+  display: grid; justify-items: center; gap: 4px; padding: 12px 0 10px;
+  border: 1px solid #ffffff1f; border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff14, #ffffff05);
+  box-shadow: inset 0 1px 0 #ffffff1a;
+}
+.cd-unit b {
+  display: block; font-family: var(--serif); font-weight: 500; font-size: clamp(2rem, 9vw, 2.9rem); line-height: 1;
+  font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+  background: linear-gradient(180deg, #fff3d4 10%, #e9b866 95%); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.cd-unit { overflow: hidden; }
+.cd-unit b.flip { animation: cd-flip .4s cubic-bezier(.2, .8, .2, 1); }
+.cd-unit small { color: #e7d3b0; font-size: .62rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; text-align: center; line-height: 1.2; }
+.cd-unit small i { display: block; color: #b9a585; font-style: normal; font-weight: 500; letter-spacing: .04em; text-transform: none; font-size: 1.05em; }
+.final-day .cd-unit { border-color: #f3d08a66; }
+.cd-foot { margin: 14px 0 0; color: #d9c5a3; font-size: .82rem; }
+.cd-foot span { color: #a8957a; }
+.cd-cta {
+  display: inline-flex; align-items: baseline; gap: 8px; margin-top: 14px; padding: 10px 18px; border-radius: 999px;
+  background: linear-gradient(180deg, #f6d796, #e3ad55); color: #1d1713; font-weight: 750; font-size: .9rem; text-decoration: none;
+  box-shadow: 0 10px 24px -12px #e9b866;
+  transition: transform .15s, box-shadow .15s;
+}
+.cd-cta small { font-size: .74rem; font-weight: 550; opacity: .7; }
+.cd-cta:hover { transform: translateY(-1px); box-shadow: 0 14px 28px -12px #e9b866; }
+.cd-cta[hidden] { display: none; }
+.countdown.live .cd-foot, .countdown.over .cd-foot { margin-top: 4px; }
+
+@keyframes cd-spin { to { --cd-angle: 360deg; } }
+@keyframes cd-breathe { 50% { transform: scale(1.25); opacity: .6; } }
+@keyframes cd-fall {
+  0%   { transform: translate3d(0, -10px, 0) rotate(0deg); }
+  50%  { transform: translate3d(10px, 210px, 0) rotate(270deg); }
+  100% { transform: translate3d(-6px, 440px, 0) rotate(540deg); }
+}
+@keyframes cd-flip {
+  0%   { transform: translateY(-14px) scale(.92); }
+  60%  { transform: translateY(3px) scale(1.02); }
+  100% { transform: none; }
+}
+@media (min-width: 960px) {
+  .layout > .intro { grid-template-columns: minmax(0, 1fr) minmax(0, 470px); align-items: center; gap: 40px; }
+  .countdown { padding: 26px 26px 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .countdown::before, .countdown::after, .confetti i, .cd-unit b.flip { animation: none !important; }
+  .confetti { display: none; }
+}
+
 /* Staff "access closed" page reuses this template without the side panels */
 .staff-layout .kpis, .staff-layout .side, .staff-layout .intro { display: none; }
 .staff-layout .grid { grid-template-columns: 1fr; max-width: 720px; }
