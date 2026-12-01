@@ -316,12 +316,24 @@ function studentForm(fields, field, values, errors, id) {
   </form>`;
 }
 
+// Staff actions must come from this site's own pages. Browsers mark that with
+// Sec-Fetch-Site; older ones only send Origin (which is "null" under strict referrer policies).
+function sameSite(request, url) {
+  const site = request.headers.get('Sec-Fetch-Site');
+  if (site) return site === 'same-origin';
+  return request.headers.get('Origin') === url.origin;
+}
+
+function blocked(response) {
+  return response('This action must be done from the Bright Path admin pages. Go back, refresh the page and try again.', 403, {'Content-Type': 'text/plain; charset=utf-8'});
+}
+
 export async function admin(request, url, env, {site, fields, response, formData, field, validate}) {
   const db = env.DB;
   const html = body => response(body);
 
   if (request.method === 'POST' && url.pathname === '/staff') {
-    if (request.headers.get('Origin') !== url.origin) return response(null, 403);
+    if (!sameSite(request, url)) return blocked(response);
     const form = await formData(request, 2000);
     const student = Number(form?.get('student'));
     const lesson = form?.get('lesson');
@@ -359,7 +371,7 @@ export async function admin(request, url, env, {site, fields, response, formData
       return view(existing || {}, {});
     }
     if (request.method !== 'POST') return response(null, 405);
-    if (request.headers.get('Origin') !== url.origin) return response(null, 403);
+    if (!sameSite(request, url)) return blocked(response);
 
     if (manage[2] === 'delete') {
       await db.batch([
