@@ -78,7 +78,7 @@ function explain(error) {
 function build(draft, student, env, origin, lessons) {
   const mail = letter({name: student.name, subject: draft.subject, message: draft.message, link: draft.link, lessons, origin});
   return message({
-    fromName: 'Bright Path Solutions', from: env.GMAIL_USER,
+    fromName: 'BrightPath Solutions', from: env.GMAIL_USER,
     toName: fill('{name}', {name: student.name}), to: student.email,
     subject: mail.subject, text: mail.text, html: mail.html,
   });

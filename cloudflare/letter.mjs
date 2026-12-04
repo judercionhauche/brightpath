@@ -1,4 +1,4 @@
-// The welcome email: a Bright Path branded HTML letter plus a plain-text copy.
+// The welcome email: a BrightPath branded HTML letter plus a plain-text copy.
 // Email apps ignore stylesheets, so everything is inline and table-based.
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -9,18 +9,18 @@ const C = {paper: '#f7f2ea', card: '#ffffff', text: '#1d1713', muted: '#74685b',
 
 export const CONTACT = {name: 'Dilma Mbenhane', phone: '+258 84 822 1902', wa: 'https://wa.me/258848221902'};
 
-export const DEFAULT_SUBJECT = 'Welcome to Bright Path Solutions, {first_name}! Your class link is inside';
+export const DEFAULT_SUBJECT = 'Welcome to BrightPath Solutions, {first_name}! Your class link is inside';
 export const DEFAULT_MESSAGE = `Hi {first_name},
 
-Welcome to the Bright Path Solutions free English classes! We are very happy to have you with us. Over 12 classes we will practise English for work and learn to present our ideas with confidence.
+Welcome to the BrightPath Solutions free English classes! We are very happy to have you with us. Over 12 classes we will practise English for work and learn to present our ideas with confidence.
 
 Our first class is on Thursday, 10 December, on Google Meet. Use the button below to join. Keep this email: you will use the same link for every class.
 
-Olá {first_name}, bem-vindo(a) às aulas gratuitas de inglês da Bright Path Solutions! A primeira aula é na quinta-feira, 10 de dezembro, no Google Meet. Usa o botão abaixo para entrar e guarda este email: o link é o mesmo para todas as aulas.
+Olá {first_name}, bem-vindo(a) às aulas gratuitas de inglês da BrightPath Solutions! A primeira aula é na quinta-feira, 10 de dezembro, no Google Meet. Usa o botão abaixo para entrar e guarda este email: o link é o mesmo para todas as aulas.
 
 See you in class!
 Judercio Nhauche
-Bright Path Solutions`;
+BrightPath Solutions`;
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -69,7 +69,6 @@ export function letter({name, subject, message, link, lessons, origin}) {
   const title = fill(subject, values);
   const body = fill(message, values);
   const first = fill('{first_name}', values);
-  const logo = `${origin}/static/bright-path-email.png`; // PNG: Gmail on Android does not show WebP
   const button = link ? `
     <table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 10px"><tr>
       <td style="border-radius:999px;background:${C.dark}">
@@ -82,14 +81,13 @@ export function letter({name, subject, message, link, lessons, origin}) {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escape(title)}</title></head>
 <body style="margin:0;padding:0;background:${C.paper};-webkit-text-size-adjust:100%">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0">Your link to the free Bright Path English classes, starting Thursday, 10 December.</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">Your link to the free BrightPath English classes, starting Thursday, 10 December.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.paper}"><tr><td align="center" style="padding:28px 14px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
 
   <tr><td style="padding:0 6px 18px">
     <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-      <td style="padding-right:10px"><img src="${logo}" width="48" height="36" alt="" style="display:block;border:0"></td>
-      <td style="font:700 17px/1 ${FONT};color:${C.text}">Bright Path <span style="color:${C.bronze}">Solutions</span></td>
+      <td style="font:700 22px/1 ${FONT};letter-spacing:-.01em;color:${C.text}">BrightPath <span style="color:${C.bronze}">Solutions</span></td>
     </tr></table>
   </td></tr>
 
@@ -125,7 +123,7 @@ export function letter({name, subject, message, link, lessons, origin}) {
   <tr><td style="padding:24px 10px 8px" align="center">
     <p style="margin:0 0 6px;font:14px/1.6 ${FONT};color:${C.muted}">Questions? Talk to <b style="color:${C.text}">${CONTACT.name}</b> on WhatsApp<br>
       <a href="${CONTACT.wa}" style="color:${C.bronze};font-weight:700;text-decoration:none">${CONTACT.phone}</a></p>
-    <p style="margin:14px 0 0;font:12px/1.6 ${FONT};color:${C.soft}">© 2026 Bright Path Solutions · Free English classes for work<br>
+    <p style="margin:14px 0 0;font:12px/1.6 ${FONT};color:${C.soft}">© 2026 BrightPath Solutions · Free English classes for work<br>
       You are receiving this email because you signed up at <a href="${origin}" style="color:${C.soft}">${origin.replace(/^https?:\/\//, '')}</a>.</p>
   </td></tr>
 
@@ -139,7 +137,7 @@ ${link ? `Join the class (Entrar na aula): ${link}\n\n` : ''}12 free classes on 
 
 Questions? WhatsApp ${CONTACT.name}: ${CONTACT.phone}
 
-Bright Path Solutions
+BrightPath Solutions
 You are receiving this email because you signed up at ${origin}.`;
 
   return {subject: title, html, text};
