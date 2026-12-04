@@ -29,6 +29,60 @@
     });
   }
 
+  // ---- Email composer: live preview and batched sending --------------------
+  const composer = document.querySelector('[data-composer]');
+  if (composer) {
+    const previewButton = composer.querySelector('[data-preview]');
+    let wait;
+    composer.addEventListener('input', event => {
+      if (event.target.name === 'test') return;
+      clearTimeout(wait);
+      wait = setTimeout(() => composer.requestSubmit(previewButton), 600);
+    });
+
+    const sendButton = composer.querySelector('[data-send-all]');
+    const box = composer.querySelector('[data-progress]');
+    const bar = box?.querySelector('progress');
+    const status = box?.querySelector('[data-progress-text]');
+    const setStat = (key, value) => {
+      const node = document.querySelector(`[data-stat="${key}"]`);
+      if (node) node.textContent = value;
+    };
+    composer.addEventListener('submit', async event => {
+      if (event.submitter !== sendButton) return;
+      event.preventDefault();
+      if (!confirm(sendButton.dataset.confirm)) return;
+      const buttons = composer.querySelectorAll('button');
+      buttons.forEach(button => { button.disabled = true; });
+      box.hidden = false;
+      status.textContent = 'Sending… keep this page open. (A enviar… mantém esta página aberta.)';
+      let data;
+      try {
+        do {
+          const reply = await fetch(sendButton.formAction, {
+            method: 'POST', body: new URLSearchParams(new FormData(composer)),
+            headers: {Accept: 'application/json'}, credentials: 'same-origin',
+          });
+          data = await reply.json();
+          for (const key of ['total', 'sent', 'left', 'failed']) setStat(key, data[key]);
+          bar.max = data.total;
+          bar.value = data.sent + data.failed;
+          if (data.error) throw new Error(data.error);
+          status.textContent = `Sent ${bar.value} of ${data.total}… (A enviar…)`;
+        } while (data.left > 0 && (data.batchSent || data.batchFailed));
+        status.textContent = `Done! ${data.total - data.left - data.failed} of ${data.total} students have the email.` +
+          (data.failed ? ` ${data.failed} ${data.failed === 1 ? 'address was' : 'addresses were'} rejected.` : ' 🎉');
+        sendButton.firstChild.textContent = 'Everyone has this email ';
+      } catch (error) {
+        status.textContent = error.message || 'Sending stopped. Press Send again to continue.';
+        box.classList.add('bad');
+        buttons.forEach(button => { button.disabled = false; });
+        return;
+      }
+      buttons.forEach(button => { if (button !== sendButton) button.disabled = false; });
+    });
+  }
+
   // ---- Instant attendance marking ----------------------------------------
   const roster = document.querySelector('.roster');
   if (!roster) return;

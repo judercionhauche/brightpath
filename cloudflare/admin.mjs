@@ -2,6 +2,7 @@
 // /static/staff.js adds instant marking and search on top when it loads.
 import { workbook } from './workbook.mjs';
 import { checkEmail } from './email.mjs';
+import { outbox } from './outbox.mjs';
 
 const OFFSET = 2 * 60 * 60 * 1000; // Maputo is UTC+2 all year
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -53,8 +54,8 @@ function shell(active, title, content) {
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f7f2ea">
 <title>${escape(title)} · Bright Path Admin</title>
-<link rel="stylesheet" href="/static/admin.css?v=3">
-<script src="/static/staff.js?v=2" defer></script>
+<link rel="stylesheet" href="/static/admin.css?v=4">
+<script src="/static/staff.js?v=3" defer></script>
 </head>
 <body>
 <header class="bar">
@@ -63,6 +64,7 @@ function shell(active, title, content) {
     ${tab('/staff', 'overview', 'Overview', 'Resumo')}
     ${tab('/staff/attendance', 'attendance', 'Attendance', 'Presenças')}
     ${tab('/staff/students', 'students', 'Students', 'Alunos')}
+    ${tab('/staff/email', 'email', 'Email', 'Emails')}
   </nav>
   <a class="excel" href="/staff/workbook.xlsx" download>Excel <span aria-hidden="true">↓</span></a>
 </header>
@@ -331,6 +333,8 @@ function blocked(response) {
 export async function admin(request, url, env, {site, fields, response, formData, field, validate}) {
   const db = env.DB;
   const html = body => response(body);
+  const mail = await outbox(request, url, env, {shell, response, formData, sameSite, blocked, site});
+  if (mail) return mail;
 
   if (request.method === 'POST' && url.pathname === '/staff') {
     if (!sameSite(request, url)) return blocked(response);
@@ -376,6 +380,7 @@ export async function admin(request, url, env, {site, fields, response, formData
     if (manage[2] === 'delete') {
       await db.batch([
         db.prepare('DELETE FROM attendance WHERE student = ?').bind(id),
+        db.prepare('DELETE FROM email_log WHERE student = ?').bind(id),
         db.prepare('DELETE FROM registrations WHERE id = ?').bind(id),
       ]);
       return response(null, 303, {Location: '/staff/students?done=deleted'});
