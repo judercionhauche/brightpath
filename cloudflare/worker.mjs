@@ -18,8 +18,34 @@ function response(body, status = 200, headers = {}) {
   }});
 }
 
+// Signups close on 4 Dec 2026 at 19:00 Maputo time (UTC+2). Staff can still add students.
+const CLOSES_AT = Date.parse('2026-12-04T17:00:00Z');
+const isClosed = () => Date.now() >= CLOSES_AT;
+
 function page(content, status = 200, staff = false) {
-  return response(site.template.replace('$layout', staff ? 'layout staff-layout' : 'layout').replace('$content', () => content), status);
+  let html = site.template.replace('$layout', staff ? 'layout staff-layout' : 'layout');
+  if (!staff && isClosed()) {
+    html = html.replace('Join free <span aria-hidden="true">→</span>', 'Registration closed')
+      .replace('Save my seat <span aria-hidden="true">→</span> <small lang="pt-MZ">Garante o teu lugar</small>',
+        'Registration closed <small lang="pt-MZ">Inscrições encerradas</small>');
+  }
+  return response(html.replace('$content', () => content), status);
+}
+
+function closedCard() {
+  return `
+    <div class="closed">
+      <span class="check" aria-hidden="true">🔒</span>
+      <h2 id="inscricao">Registration is officially closed</h2>
+      <p class="subheading" lang="pt-MZ">(As inscrições estão oficialmente encerradas)</p>
+      <p>Thank you for your interest in the classes. <span class="translation" lang="pt-MZ">(Obrigado pelo teu interesse nas aulas.)</span></p>
+      <div class="contact">
+        <p>Still interested in joining? Contact: <span class="translation" lang="pt-MZ">(Ainda tens interesse? Contacta:)</span></p>
+        <b>Dilma Mbenhane</b>
+        <a class="button" href="https://wa.me/258848221902">WhatsApp +258 84 822 1902</a>
+        <a href="tel:+258848221902">Call <span lang="pt-MZ">(Ligar)</span> +258 84 822 1902</a>
+      </div>
+    </div>`;
 }
 
 const HINTS = {
@@ -118,6 +144,7 @@ async function formData(request, limit) {
 }
 
 async function register(request, db) {
+  if (isClosed()) return page(closedCard(), 403);
   const form = await formData(request, 24000);
   const id = form?.get('submission');
   if (!id || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id)) {
@@ -179,7 +206,7 @@ export default {
       if (path === '/staff' || path.startsWith('/staff/')) return await staff(request, url, env);
       if (path === '/inscrever' && request.method === 'POST') return await register(request, env.DB);
       if (request.method === 'GET') {
-        if (path === '/') return page(signupForm());
+        if (path === '/') return page(isClosed() ? closedCard() : signupForm());
         if (path === '/confirmacao') return response(site.confirmation);
         if (['/static/site.css', '/static/admin.css', '/static/staff.js', '/static/countdown.js', '/static/bright-path.webp', '/static/graduation.webp'].includes(path)) {
           url.pathname = path.slice('/static'.length);

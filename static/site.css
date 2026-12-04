@@ -164,6 +164,14 @@ button:active { transform: translateY(1px); }
 .next li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; counter-increment: step; }
 .next li::before { content: counter(step); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--gold-wash); color: var(--bronze); font-size: .74rem; font-weight: 800; }
 
+/* Registration closed */
+.closed { display: grid; justify-items: start; gap: 4px; }
+.closed > p { margin: 8px 0 0; }
+.closed .contact { display: grid; justify-items: start; gap: 8px; width: 100%; margin-top: 22px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--gold-wash); }
+.closed .contact p { margin: 0; }
+.closed .contact b { font-size: 1.15rem; }
+.closed .contact a:not(.button) { color: var(--bronze); font-weight: 600; }
+
 /* ---------- Larger screens ---------- */
 @media (min-width: 560px) {
   .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
