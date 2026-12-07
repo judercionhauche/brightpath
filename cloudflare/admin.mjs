@@ -3,6 +3,7 @@
 import { workbook } from './workbook.mjs';
 import { checkEmail } from './email.mjs';
 import { outbox } from './outbox.mjs';
+import { groupsRoute } from './groups.mjs';
 
 const OFFSET = 2 * 60 * 60 * 1000; // Maputo is UTC+2 all year
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -54,8 +55,8 @@ function shell(active, title, content) {
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f7f2ea">
 <title>${escape(title)} · Bright Path Admin</title>
-<link rel="stylesheet" href="/static/admin.css?v=4">
-<script src="/static/staff.js?v=3" defer></script>
+<link rel="stylesheet" href="/static/admin.css?v=5">
+<script src="/static/staff.js?v=4" defer></script>
 </head>
 <body>
 <header class="bar">
@@ -64,6 +65,7 @@ function shell(active, title, content) {
     ${tab('/staff', 'overview', 'Overview', 'Resumo')}
     ${tab('/staff/attendance', 'attendance', 'Attendance', 'Presenças')}
     ${tab('/staff/students', 'students', 'Students', 'Alunos')}
+    ${tab('/staff/groups', 'groups', 'Groups', 'Grupos')}
     ${tab('/staff/email', 'email', 'Email', 'Emails')}
   </nav>
   <a class="excel" href="/staff/workbook.xlsx" download>Excel <span aria-hidden="true">↓</span></a>
@@ -186,7 +188,9 @@ function overview(rows, marks, site) {
   </section>`;
 }
 
-function attendance(rows, marks, site, requested) {
+function attendance(everyone, marks, site, requested, groups, groupFilter) {
+  const group = groups.find(g => String(g.id) === groupFilter);
+  const rows = group ? everyone.filter(row => row.group_id === group.id) : everyone;
   const lessons = site.lessons;
   const selected = lessons.includes(requested) ? requested : currentLesson(lessons);
   const now = today();
@@ -199,7 +203,7 @@ function attendance(rows, marks, site, requested) {
   const chips = lessons.map(lesson => {
     const marked = rows.some(row => marks.has(`${row.id}/${lesson}`));
     const classes = [lesson === now ? 'today' : '', marked ? 'marked' : '', lesson < now ? 'past' : ''].filter(Boolean).join(' ');
-    return `<a class="chip ${classes}" href="/staff/attendance?lesson=${lesson}"${lesson === selected ? ' aria-current="date"' : ''}>
+    return `<a class="chip ${classes}" href="/staff/attendance?lesson=${lesson}${group ? '&group=' + group.id : ''}"${lesson === selected ? ' aria-current="date"' : ''}>
       <small>${DAYS[day(lesson).getUTCDay()]}</small><b>${day(lesson).getUTCDate()}</b><small>${MONTHS[day(lesson).getUTCMonth()]}</small></a>`;
   }).join('');
   const total = Math.max(rows.length, 1);
@@ -208,7 +212,7 @@ function attendance(rows, marks, site, requested) {
     const attended = lessons.filter(lesson => marks.get(`${row.id}/${lesson}`) === 'P').length;
     const pressed = value => `aria-pressed="${mark === value}"`;
     return `<li class="row${mark ? ' is-' + mark : ''}" id="student-${row.id}" data-name="${escape(row.name.toLowerCase())}" data-attended="${attended}">
-      <div class="who"><b>${escape(row.name)}</b><small>${escape(row.level)} · <span class="attended">${attended}</span>/${lessons.length} classes</small></div>
+      <div class="who"><b>${escape(row.name)}</b><small>${row.group ? `${escape(row.group)} · ` : ''}${escape(row.level)} · <span class="attended">${attended}</span>/${lessons.length} classes</small></div>
       <form class="mark" method="post" action="/staff">
         <input type="hidden" name="student" value="${row.id}"><input type="hidden" name="lesson" value="${selected}">
         <div class="segmented"><button name="mark" value="P" ${pressed('P')}>Present</button><button name="mark" value="F" ${pressed('F')}>Absent</button></div>
@@ -237,6 +241,10 @@ function attendance(rows, marks, site, requested) {
   ${rows.length ? `
   <div class="toolbar">
     <label class="search"><span class="sr">Search students</span><input type="search" placeholder="Search by name… (Procurar)" data-filter=".row" autocomplete="off"></label>
+    ${groups.length ? `<form class="group-filter" method="get" action="/staff/attendance"><input type="hidden" name="lesson" value="${selected}">
+      <label class="sr" for="group-filter">Show group</label>
+      <select id="group-filter" name="group" data-autosubmit><option value="">All groups</option>${groups.map(g => `<option value="${g.id}"${g === group ? ' selected' : ''}>${escape(g.name)}</option>`).join('')}</select>
+      <button class="ghost small go">Show</button></form>` : ''}
     <form method="post" action="/staff" data-confirm="Mark everyone still unmarked as absent for ${short(selected)}?">
       <input type="hidden" name="lesson" value="${selected}"><input type="hidden" name="student" value="0">
       <button class="ghost" name="mark" value="fill-absent">Mark unmarked as absent</button>
@@ -255,14 +263,14 @@ function students(rows, marks, site, query, done) {
     const attended = lessons.filter(lesson => marks.get(`${row.id}/${lesson}`) === 'P').length;
     const missed = lessons.filter(lesson => marks.get(`${row.id}/${lesson}`) === 'F').length;
     const info = [
-      ['Email', row.email || '—'], ['Occupation', row.occupation], ['Business idea', row.business],
+      ['Email', row.email || '—'], ['Group', row.group || 'Unassigned'], ['Status', row.status === 'dropped' ? 'Dropped out' : 'Active'], ['Occupation', row.occupation], ['Business idea', row.business],
       ['Goals', row.goals || '—'], ['Signed up', row.created_at ? when(row.created_at) : '—'], ['Absences', missed],
     ].map(([k, v]) => `<dt>${k}</dt><dd>${escape(v)}</dd>`).join('');
     return `<li class="student" data-name="${escape([row.name, row.location, row.whatsapp, row.email].join(' ').toLowerCase())}">
       <details>
         <summary>
           <span class="avatar" aria-hidden="true">${escape(row.name.trim()[0] || '?')}</span>
-          <span class="who"><b>${escape(row.name)}</b><small>${escape(row.location)} · ${escape(row.level)}</small></span>
+          <span class="who"><b>${escape(row.name)}</b><small>${escape(row.location)} · ${escape(row.level)}${row.group ? ` · ${escape(row.group)}` : ''}</small></span>${row.status === 'dropped' ? '<span class="tag-dropped">Dropped</span>' : ''}
           <span class="att"><progress max="${lessons.length}" value="${attended}"></progress><small>${attended}/${lessons.length}</small></span>
         </summary>
         <div class="more">
@@ -335,6 +343,8 @@ export async function admin(request, url, env, {site, fields, response, formData
   const html = body => response(body);
   const mail = await outbox(request, url, env, {shell, response, formData, sameSite, blocked, site});
   if (mail) return mail;
+  const grouped = await groupsRoute(request, url, env, {shell, response, formData, sameSite, blocked, site});
+  if (grouped) return grouped;
 
   if (request.method === 'POST' && url.pathname === '/staff') {
     if (!sameSite(request, url)) return blocked(response);
@@ -345,7 +355,7 @@ export async function admin(request, url, env, {site, fields, response, formData
     if (!site.lessons.includes(lesson)) return response(null, 400);
     if (mark === 'fill-absent') {
       await db.prepare(`INSERT INTO attendance (student, lesson, mark)
-        SELECT id, ?, 'F' FROM registrations WHERE id NOT IN (SELECT student FROM attendance WHERE lesson = ?)`)
+        SELECT id, ?, 'F' FROM registrations WHERE status <> 'dropped' AND id NOT IN (SELECT student FROM attendance WHERE lesson = ?)`)
         .bind(lesson, lesson).run();
       return response(null, 303, {Location: `/staff/attendance?lesson=${lesson}`});
     }
@@ -419,10 +429,14 @@ export async function admin(request, url, env, {site, fields, response, formData
 
   if (request.method !== 'GET') return response(null, 405);
 
-  const [{results: rows}, {results: list}] = await db.batch([
-    db.prepare(`SELECT id, ${fields.join(', ')}, created_at FROM registrations ORDER BY name COLLATE NOCASE, id`),
+  const [{results: rows}, {results: list}, {results: groups}] = await db.batch([
+    db.prepare(`SELECT id, ${fields.join(', ')}, created_at, group_id, status FROM registrations ORDER BY name COLLATE NOCASE, id`),
     db.prepare('SELECT student, lesson, mark FROM attendance'),
+    db.prepare('SELECT id, name FROM class_groups ORDER BY id'),
   ]);
+  const groupNames = new Map(groups.map(g => [g.id, g.name]));
+  for (const row of rows) row.group = groupNames.get(row.group_id) || '';
+  const active = rows.filter(row => row.status !== 'dropped');
   const marks = new Map(list.map(({student, lesson, mark}) => [`${student}/${lesson}`, mark]));
 
   switch (url.pathname) {
@@ -434,7 +448,7 @@ export async function admin(request, url, env, {site, fields, response, formData
     case '/staff':
       return html(shell('overview', 'Overview', overview(rows, marks, site)));
     case '/staff/attendance':
-      return html(shell('attendance', 'Attendance', attendance(rows, marks, site, url.searchParams.get('lesson'))));
+      return html(shell('attendance', 'Attendance', attendance(active, marks, site, url.searchParams.get('lesson'), groups, url.searchParams.get('group'))));
     case '/staff/students':
       return html(shell('students', 'Students', students(rows, marks, site, url.searchParams.get('q'), url.searchParams.get('done'))));
     default:

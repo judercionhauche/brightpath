@@ -27,10 +27,10 @@ function sheet(rows, widths) {
 
 export function workbook(rows, marks, site) {
   const keys = Object.keys(site.fields);
-  const signups = [['Nº', ...keys.map(key => site.fields[key][0])]];
+  const signups = [['Nº', ...keys.map(key => site.fields[key][0]), 'Grupo', 'Estado']];
   const attendance = [['Nº', 'Nome', ...site.lessons.map(day => day.slice(8) + '/' + day.slice(5, 7)), 'Presenças', '% de presença']];
   for (const row of rows) {
-    signups.push([row.id, ...keys.map(key => row[key])]);
+    signups.push([row.id, ...keys.map(key => row[key]), row.group || 'Sem grupo', row.status === 'dropped' ? 'Desistente' : 'Ativo']);
     const lessonMarks = site.lessons.map(day => marks.get(`${row.id}/${day}`) || '');
     const count = lessonMarks.filter(mark => mark === 'P').length;
     const position = attendance.length + 1;
@@ -57,7 +57,7 @@ export function workbook(rows, marks, site) {
       <Relationship Id="rId3" Type="${office}/styles" Target="styles.xml"/>
     </Relationships>`,
     'xl/styles.xml': `<styleSheet xmlns="${spreadsheet}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF302219"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="9" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
-    'xl/worksheets/sheet1.xml': sheet(signups, [[1,1,7],[2,2,36],[3,8,26],[9,9,48]]),
+    'xl/worksheets/sheet1.xml': sheet(signups, [[1,1,7],[2,2,36],[3,8,26],[9,9,48],[10,11,16]]),
     'xl/worksheets/sheet2.xml': sheet(attendance, [[1,1,7],[2,2,36],[3,14,10],[15,16,20]]),
   };
   return zipSync(Object.fromEntries(Object.entries(files).map(([path, body]) => [path, strToU8(decl + body)])), {level: 0});

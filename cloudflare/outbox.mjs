@@ -46,9 +46,9 @@ function problems(draft) {
 
 async function stats(db, campaign) {
   const row = await db.prepare(`SELECT
-      (SELECT count(*) FROM registrations WHERE email <> '') AS total,
-      (SELECT count(*) FROM email_log l JOIN registrations r ON r.id = l.student WHERE l.campaign = ?1 AND l.status = 'sent') AS sent,
-      (SELECT count(*) FROM email_log l JOIN registrations r ON r.id = l.student WHERE l.campaign = ?1 AND l.status = 'failed') AS failed`)
+      (SELECT count(*) FROM registrations WHERE email <> '' AND status <> 'dropped') AS total,
+      (SELECT count(*) FROM email_log l JOIN registrations r ON r.id = l.student WHERE r.status <> 'dropped' AND l.campaign = ?1 AND l.status = 'sent') AS sent,
+      (SELECT count(*) FROM email_log l JOIN registrations r ON r.id = l.student WHERE r.status <> 'dropped' AND l.campaign = ?1 AND l.status = 'failed') AS failed`)
     .bind(campaign).first();
   return {...row, left: row.total - row.sent - row.failed};
 }
@@ -219,7 +219,7 @@ export async function outbox(request, url, env, {shell, response, formData, same
     if (!ready.ok) return fail('Add the Gmail app password before sending.', 409);
     if (Object.keys(errors).length) return fail(Object.values(errors)[0], 422);
     const {results: batch} = await db.prepare(`SELECT id, name, email FROM registrations
-      WHERE email <> '' AND id NOT IN (SELECT student FROM email_log WHERE campaign = ?)
+      WHERE email <> '' AND status <> 'dropped' AND id NOT IN (SELECT student FROM email_log WHERE campaign = ?)
       ORDER BY id LIMIT ?`).bind(draft.subject, BATCH).all();
     const logged = [];
     let sent = 0, failed = 0, stopped = '';

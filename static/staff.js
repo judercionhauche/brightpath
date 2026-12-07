@@ -29,6 +29,66 @@
     });
   }
 
+  document.documentElement.classList.add('js');
+
+  // ---- Menus that apply as soon as you pick (Move to…, Show group) ----------
+  for (const select of document.querySelectorAll('select[data-autosubmit]')) {
+    select.addEventListener('change', () => select.form.requestSubmit());
+  }
+
+  // ---- Groups: drag a student onto another group --------------------------
+  const board = document.querySelector('.groups-grid');
+  if (board) {
+    const post = async (action, body) => {
+      const reply = await fetch(action, {
+        method: 'POST', body: new URLSearchParams(body),
+        headers: {Accept: 'application/json'}, credentials: 'same-origin',
+      });
+      if (!reply.ok) throw new Error((await reply.json().catch(() => ({}))).error || 'Could not save. Refresh and try again.');
+    };
+    let dragging = null;
+    document.addEventListener('dragstart', event => {
+      const item = event.target.closest?.('.member');
+      if (!item) return;
+      dragging = item;
+      item.classList.add('dragging');
+      document.body.classList.add('is-dragging');
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', item.dataset.student);
+    });
+    document.addEventListener('dragend', () => {
+      dragging?.classList.remove('dragging');
+      dragging = null;
+      document.body.classList.remove('is-dragging');
+      document.querySelectorAll('.group.over').forEach(card => card.classList.remove('over'));
+    });
+    for (const card of document.querySelectorAll('.group[data-group]')) {
+      card.addEventListener('dragover', event => {
+        if (!dragging || dragging.closest('.group') === card) return;
+        event.preventDefault();
+        card.classList.add('over');
+      });
+      card.addEventListener('dragleave', event => {
+        if (!card.contains(event.relatedTarget)) card.classList.remove('over');
+      });
+      card.addEventListener('drop', async event => {
+        event.preventDefault();
+        card.classList.remove('over');
+        const item = dragging;
+        if (!item || item.closest('.group') === card) return;
+        card.querySelector('.members').append(item);
+        item.classList.add('saving');
+        try {
+          await post('/staff/groups/move', {student: item.dataset.student, group: card.dataset.group});
+          location.reload();
+        } catch (error) {
+          alert(error.message);
+          location.reload();
+        }
+      });
+    }
+  }
+
   // ---- Email composer: live preview and batched sending --------------------
   const composer = document.querySelector('[data-composer]');
   if (composer) {
