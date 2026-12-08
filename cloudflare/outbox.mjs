@@ -6,14 +6,14 @@ import { smtp, message, SmtpError } from './mailer.mjs';
 
 const BATCH = 10;
 const DRAFT_KEY = 'email_draft';
-const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+export const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[char]);
 
-const PAGE_CSP = "default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'self'; frame-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
-const PREVIEW_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' https: data:; frame-ancestors 'self'";
+export const PAGE_CSP = "default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'self'; frame-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+export const PREVIEW_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' https: data:; frame-ancestors 'self'";
 
-async function loadDraft(db) {
+export async function loadDraft(db) {
   const row = await db.prepare('SELECT value FROM settings WHERE key = ?').bind(DRAFT_KEY).first();
   try { return {subject: DEFAULT_SUBJECT, message: DEFAULT_MESSAGE, link: '', ...JSON.parse(row?.value || '{}')}; }
   catch { return {subject: DEFAULT_SUBJECT, message: DEFAULT_MESSAGE, link: ''}; }
@@ -53,9 +53,9 @@ async function stats(db, campaign) {
   return {...row, left: row.total - row.sent - row.failed};
 }
 
-const configured = env => Boolean(env.GMAIL_USER && env.GMAIL_APP_PASSWORD);
+export const configured = env => Boolean(env.GMAIL_USER && env.GMAIL_APP_PASSWORD);
 
-function connection(env) {
+export function connection(env) {
   return {
     host: env.SMTP_HOST || 'smtp.gmail.com',
     port: Number(env.SMTP_PORT) || 465,
@@ -65,7 +65,7 @@ function connection(env) {
   };
 }
 
-function explain(error) {
+export function explain(error) {
   if (error instanceof SmtpError && [530, 534, 535].includes(error.code)) {
     return 'Gmail did not accept the app password. Check GMAIL_APP_PASSWORD. (O Gmail recusou a palavra-passe da aplicação.)';
   }
@@ -84,6 +84,12 @@ function build(draft, student, env, origin, lessons) {
   });
 }
 
+// Tabs between the two kinds of email.
+export const emailTabs = active => `<nav class="subtabs" aria-label="Email type">
+    <a href="/staff/email"${active === 'welcome' ? ' aria-current="page"' : ''}>Welcome email</a>
+    <a href="/staff/email/groups"${active === 'groups' ? ' aria-current="page"' : ''}>Group emails <span lang="pt-MZ">· Grupos</span></a>
+  </nav>`;
+
 function page(draft, numbers, {errors = {}, flash = '', flashKind = 'ok', test = '', sample, ready}) {
   const err = key => errors[key] ? `<p class="error" id="${key}-error">${escape(errors[key])}</p>` : '';
   const invalid = key => errors[key] ? ` aria-invalid="true" aria-describedby="${key}-error"` : '';
@@ -94,6 +100,7 @@ function page(draft, numbers, {errors = {}, flash = '', flashKind = 'ok', test =
     <div><p class="eyebrow">Email · Emails</p><h1>Welcome email</h1>
     <p class="lead">Write it once. Every student gets it with their own name, from ${escape(ready.user || 'the Bright Path Gmail')}.</p></div>
   </section>
+  ${emailTabs('welcome')}
 
   ${ready.ok ? '' : `<section class="card setup" role="note">
     <h2>One step before sending</h2>

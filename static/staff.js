@@ -126,13 +126,13 @@
           data = await reply.json();
           for (const key of ['total', 'sent', 'left', 'failed']) setStat(key, data[key]);
           bar.max = data.total;
-          bar.value = data.sent + data.failed;
+          bar.value = data.done ?? data.sent + data.failed;
           if (data.error) throw new Error(data.error);
-          status.textContent = `Sent ${bar.value} of ${data.total}… (A enviar…)`;
+          status.textContent = `Sent ${bar.value} of ${data.total} ${data.unit || ''}… (A enviar…)`;
         } while (data.left > 0 && (data.batchSent || data.batchFailed));
-        status.textContent = `Done! ${data.total - data.left - data.failed} of ${data.total} students have the email.` +
+        status.textContent = data.doneText || `Done! ${data.total - data.left - data.failed} of ${data.total} students have the email.` +
           (data.failed ? ` ${data.failed} ${data.failed === 1 ? 'address was' : 'addresses were'} rejected.` : ' 🎉');
-        sendButton.firstChild.textContent = 'Everyone has this email ';
+        sendButton.firstChild.textContent = data.unit === 'groups' ? 'Every group has this email ' : 'Everyone has this email ';
       } catch (error) {
         status.textContent = error.message || 'Sending stopped. Press Send again to continue.';
         box.classList.add('bad');

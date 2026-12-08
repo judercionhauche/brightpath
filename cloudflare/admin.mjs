@@ -3,6 +3,7 @@
 import { workbook } from './workbook.mjs';
 import { checkEmail } from './email.mjs';
 import { outbox } from './outbox.mjs';
+import { teammail } from './teammail.mjs';
 import { groupsRoute } from './groups.mjs';
 
 const OFFSET = 2 * 60 * 60 * 1000; // Maputo is UTC+2 all year
@@ -55,8 +56,8 @@ function shell(active, title, content) {
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f7f2ea">
 <title>${escape(title)} · Bright Path Admin</title>
-<link rel="stylesheet" href="/static/admin.css?v=5">
-<script src="/static/staff.js?v=4" defer></script>
+<link rel="stylesheet" href="/static/admin.css?v=6">
+<script src="/static/staff.js?v=5" defer></script>
 </head>
 <body>
 <header class="bar">
@@ -341,6 +342,8 @@ function blocked(response) {
 export async function admin(request, url, env, {site, fields, response, formData, field, validate}) {
   const db = env.DB;
   const html = body => response(body);
+  const team = await teammail(request, url, env, {shell, response, formData, sameSite, blocked});
+  if (team) return team;
   const mail = await outbox(request, url, env, {shell, response, formData, sameSite, blocked, site});
   if (mail) return mail;
   const grouped = await groupsRoute(request, url, env, {shell, response, formData, sameSite, blocked, site});

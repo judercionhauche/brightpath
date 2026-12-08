@@ -27,11 +27,13 @@ function address(name, email) {
   return /^[\x20-\x7e]*$/.test(clean) ? `"${clean}" <${email}>` : `${header(clean)} <${email}>`;
 }
 
+// `to` is one address (with toName) or a list of {name, email} for a group email.
 export function message({fromName, from, toName, to, subject, text, html}) {
   const boundary = 'bp-' + crypto.randomUUID();
+  const recipients = Array.isArray(to) ? to.map(r => address(r.name || '', r.email)).join(',\r\n ') : address(toName, to);
   return [
     `From: ${address(fromName, from)}`,
-    `To: ${address(toName, to)}`,
+    `To: ${recipients}`,
     `Reply-To: ${from}`,
     `Subject: ${header(subject.replace(/[\r\n]+/g, ' '))}`,
     `Date: ${new Date().toUTCString()}`,
@@ -94,13 +96,29 @@ export async function smtp({host = 'smtp.gmail.com', port = 465, tls = true, use
   }
 
   return {
+    // `to` is one address or a list. With a list, addresses Gmail refuses are
+    // skipped and returned; the rest still get the email.
     async send(to, raw) {
+      const rejected = [];
       try {
         await command(`MAIL FROM:<${user}>`, [250]);
-        await command(`RCPT TO:<${to}>`, [250, 251]);
+        if (Array.isArray(to)) {
+          for (const email of to) {
+            try { await command(`RCPT TO:<${email}>`, [250, 251]); }
+            catch (error) {
+              if (!(error instanceof SmtpError) || ![550, 551, 553].includes(error.code)) throw error;
+              rejected.push({email, detail: error.message});
+            }
+          }
+          if (rejected.length === to.length) {
+            await command('RSET', [250]).catch(() => {});
+            return {rejected};
+          }
+        } else await command(`RCPT TO:<${to}>`, [250, 251]);
         await command('DATA', [354]);
         // Lines starting with "." are doubled (dot-stuffing); base64 bodies never do, headers rarely.
         await command(raw.replace(/^\./gm, '..') + '\r\n.', [250]);
+        return {rejected};
       } catch (error) {
         if (error instanceof SmtpError) await command('RSET', [250]).catch(() => {});
         throw error;
