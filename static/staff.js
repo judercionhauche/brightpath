@@ -143,6 +143,66 @@
     });
   }
 
+  // ---- Participation scores: instant +5 taps --------------------------------
+  const scoreGrid = document.querySelector('[data-scores]');
+  if (scoreGrid) {
+    let pending = 0;
+    const paint = (card, count) => {
+      card.dataset.count = count;
+      card.querySelector('[data-points]').textContent = count * 5;
+      const coins = card.querySelector('.coins');
+      const shown = Math.min(count, 12);
+      coins.innerHTML = '<i></i>'.repeat(shown) + (count > shown ? `<em>+${count - shown}</em>` : '');
+      card.querySelector('.undo').disabled = count === 0;
+    };
+    // Once all taps are saved, take the fresh leaderboard and crowns from the server.
+    const refresh = async () => {
+      if (pending) return;
+      try {
+        const page = new DOMParser().parseFromString(await (await fetch(location.href, {credentials: 'same-origin'})).text(), 'text/html');
+        if (pending) return;
+        document.querySelector('.leaderboard')?.replaceWith(page.querySelector('.leaderboard'));
+        for (const fresh of page.querySelectorAll('.score-card')) {
+          const card = scoreGrid.querySelector(`[data-group="${fresh.dataset.group}"]`);
+          if (card) card.replaceWith(fresh);
+        }
+        document.querySelectorAll('.chips').forEach((chips, i) => chips.replaceWith(page.querySelectorAll('.chips')[i]));
+      } catch {}
+    };
+    scoreGrid.addEventListener('submit', async event => {
+      const form = event.target.closest('form.tap');
+      if (!form) return;
+      event.preventDefault();
+      const card = form.closest('.score-card');
+      const delta = Number(event.submitter?.value || 1);
+      const before = Number(card.dataset.count);
+      if (before + delta < 0) return;
+      paint(card, before + delta);
+      if (delta > 0) {
+        card.classList.remove('pop');
+        void card.offsetWidth;
+        card.classList.add('pop');
+      }
+      const body = new URLSearchParams(new FormData(form));
+      body.set('delta', delta);
+      pending++;
+      try {
+        const reply = await fetch(form.action, {method: 'POST', body, headers: {Accept: 'application/json'}, credentials: 'same-origin'});
+        if (!reply.ok) throw new Error(reply.status);
+        const data = await reply.json();
+        pending--;
+        if (!pending) paint(card, data.count);
+      } catch {
+        pending--;
+        paint(card, Math.max(0, Number(card.dataset.count) - delta));
+        card.classList.add('failed');
+        setTimeout(() => card.classList.remove('failed'), 2500);
+      }
+      clearTimeout(scoreGrid.wait);
+      scoreGrid.wait = setTimeout(refresh, 700);
+    });
+  }
+
   // ---- Instant attendance marking ----------------------------------------
   const roster = document.querySelector('.roster');
   if (!roster) return;

@@ -5,6 +5,7 @@ import { checkEmail } from './email.mjs';
 import { outbox } from './outbox.mjs';
 import { teammail } from './teammail.mjs';
 import { groupsRoute } from './groups.mjs';
+import { scoresRoute } from './scores.mjs';
 
 const OFFSET = 2 * 60 * 60 * 1000; // Maputo is UTC+2 all year
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -56,8 +57,8 @@ function shell(active, title, content) {
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f7f2ea">
 <title>${escape(title)} · Bright Path Admin</title>
-<link rel="stylesheet" href="/static/admin.css?v=6">
-<script src="/static/staff.js?v=5" defer></script>
+<link rel="stylesheet" href="/static/admin.css?v=7">
+<script src="/static/staff.js?v=6" defer></script>
 </head>
 <body>
 <header class="bar">
@@ -67,6 +68,7 @@ function shell(active, title, content) {
     ${tab('/staff/attendance', 'attendance', 'Attendance', 'Presenças')}
     ${tab('/staff/students', 'students', 'Students', 'Alunos')}
     ${tab('/staff/groups', 'groups', 'Groups', 'Grupos')}
+    ${tab('/staff/scores', 'scores', 'Scores', 'Pontos')}
     ${tab('/staff/email', 'email', 'Email', 'Emails')}
   </nav>
   <a class="excel" href="/staff/workbook.xlsx" download>Excel <span aria-hidden="true">↓</span></a>
@@ -348,6 +350,8 @@ export async function admin(request, url, env, {site, fields, response, formData
   if (mail) return mail;
   const grouped = await groupsRoute(request, url, env, {shell, response, formData, sameSite, blocked, site});
   if (grouped) return grouped;
+  const scored = await scoresRoute(request, url, env, {shell, response, formData, sameSite, blocked, site});
+  if (scored) return scored;
 
   if (request.method === 'POST' && url.pathname === '/staff') {
     if (!sameSite(request, url)) return blocked(response);
