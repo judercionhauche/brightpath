@@ -305,7 +305,7 @@ export function absenceLetter({name, group, teammates = [], lesson, lessons, sub
     content: `
       <tr><td style="padding:34px 32px 8px">
         <p style="margin:0 0 10px;font:700 11px/1.4 ${FONT};letter-spacing:.12em;text-transform:uppercase;color:${C.bronze}">Class ${done} of ${total} · Aula ${done} de ${total}</p>
-        <h1 style="margin:0 0 10px;font:700 30px/1.2 ${FONT};letter-spacing:-.02em;color:${C.text}">We missed you, ${escape(first)} <span style="font-size:26px">💛</span></h1>
+        <h1 style="margin:0 0 10px;font:700 30px/1.2 ${FONT};letter-spacing:-.02em;color:${C.text}">We missed your presence, ${escape(first)}</h1>
         <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px"><tr>${steps}</tr></table>
         ${paragraphs(body)}
       </td></tr>
