@@ -4,6 +4,7 @@ import { workbook } from './workbook.mjs';
 import { checkEmail } from './email.mjs';
 import { outbox } from './outbox.mjs';
 import { teammail } from './teammail.mjs';
+import { absence } from './absence.mjs';
 import { groupsRoute } from './groups.mjs';
 import { scoresRoute } from './scores.mjs';
 
@@ -57,7 +58,7 @@ function shell(active, title, content) {
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f7f2ea">
 <title>${escape(title)} · Bright Path Admin</title>
-<link rel="stylesheet" href="/static/admin.css?v=7">
+<link rel="stylesheet" href="/static/admin.css?v=8">
 <script src="/static/staff.js?v=6" defer></script>
 </head>
 <body>
@@ -344,6 +345,8 @@ function blocked(response) {
 export async function admin(request, url, env, {site, fields, response, formData, field, validate}) {
   const db = env.DB;
   const html = body => response(body);
+  const absent = await absence(request, url, env, {shell, response, formData, sameSite, blocked, site});
+  if (absent) return absent;
   const team = await teammail(request, url, env, {shell, response, formData, sameSite, blocked});
   if (team) return team;
   const mail = await outbox(request, url, env, {shell, response, formData, sameSite, blocked, site});

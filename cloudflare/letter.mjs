@@ -241,3 +241,92 @@ You are receiving this email because you signed up at ${origin}.`;
 
   return {subject: title, html, text};
 }
+
+// ---- Absence follow-up: sent to each student marked absent for a class ----------
+
+const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
+const ORDINALS_PT = ['primeira', 'segunda', 'terceira', 'quarta', 'quinta', 'sexta', 'sétima', 'oitava', 'nona', 'décima', 'décima primeira', 'décima segunda'];
+
+export const ABSENT_SUBJECT = 'We missed you in class, {first_name}';
+export const ABSENT_MESSAGE = `Hi {first_name},
+
+We noticed you missed our {class} class, and we really missed you!
+
+{group} is counting on you. {teammates} are building your group's business idea together, and every class you miss is a class your team has to carry without you. When you participate, you also win points for your whole group.
+
+Attendance also counts toward your BrightPath certificate, so missing classes can affect your chance of getting it.
+
+Is everything okay? We want to help. Just reply to this email and tell us:
+- What stopped you from joining?
+- Is there anything we can do to help? (the internet, the time, the link, anything)
+
+Classes are every weekday at 21h. Your team will be waiting for you at the next one!
+
+Olá {first_name}, notámos que faltaste à {class_pt} aula e sentimos a tua falta! O {group} conta contigo: cada aula que perdes é uma aula que a tua equipa faz sem ti, e a presença conta para o teu certificado. Está tudo bem? Responde a este email e diz-nos o que aconteceu e como te podemos ajudar.
+
+See you in class!
+Judercio Nhauche
+BrightPath Solutions`;
+
+// "Ana", "Ana and Rui", "Ana, Rui, Joel and 4 others"
+function teamList(names) {
+  if (!names.length) return 'Your teammates';
+  if (names.length <= 2) return names.join(' and ');
+  if (names.length === 3) return `${names[0]}, ${names[1]} and ${names[2]}`;
+  return `${names.slice(0, 3).join(', ')} and ${names.length - 3} others`;
+}
+
+export function absenceLetter({name, group, teammates = [], lesson, lessons, subject, message, link, origin}) {
+  const index = Math.max(0, lessons.indexOf(lesson));
+  const firstNames = teammates.map(t => tidyName(t).split(' ')[0]);
+  const values = {
+    group: group || 'Your group', teammates: teamList(firstNames),
+    class: ORDINALS[index] || `number ${index + 1}`, class_pt: ORDINALS_PT[index] || `${index + 1}.ª`,
+  };
+  const put = text => fill(text, {name, link}).replace(/\{(group|teammates|class|class_pt)\}/g, (m, key) => values[key]);
+  const title = put(subject);
+  const body = put(message);
+  const first = fill('{first_name}', {name});
+  const done = index + 1, total = lessons.length;
+  const steps = lessons.map((l, i) => `<td style="padding:0 2px"><div style="width:18px;height:8px;border-radius:4px;background:${
+    i === index ? '#c0533f' : i < index ? C.line : '#f1ece4'}"></div></td>`).join('');
+  const team = teammates.length ? `
+      <tr><td style="padding:0 32px 22px">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:16px;background:${C.wash}">
+          <tr><td style="padding:18px 20px;font-family:${FONT}">
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:${C.bronze};font-weight:700">${escape(values.group)} needs you · A tua equipa precisa de ti</div>
+            <div style="margin-top:8px;font-size:15px;line-height:1.6;color:${C.text}">${teammates.map(t => escape(tidyName(t))).join(' · ')}</div>
+          </td></tr>
+        </table>
+      </td></tr>` : '';
+
+  const html = frame({title, origin,
+    preheader: `You missed class ${done}. ${values.group} is counting on you. Is everything okay?`,
+    content: `
+      <tr><td style="padding:34px 32px 8px">
+        <p style="margin:0 0 10px;font:700 11px/1.4 ${FONT};letter-spacing:.12em;text-transform:uppercase;color:${C.bronze}">Class ${done} of ${total} · Aula ${done} de ${total}</p>
+        <h1 style="margin:0 0 10px;font:700 30px/1.2 ${FONT};letter-spacing:-.02em;color:${C.text}">We missed you, ${escape(first)} <span style="font-size:26px">💛</span></h1>
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px"><tr>${steps}</tr></table>
+        ${paragraphs(body)}
+      </td></tr>
+      ${team}
+      <tr><td style="padding:0 32px 8px">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px dashed ${C.gold};border-radius:16px">
+          <tr><td style="padding:16px 18px;font:15px/1.5 ${FONT};color:${C.text}" align="center">
+            <b>Just hit Reply.</b> We read every message. <span style="color:${C.muted}">(Responde a este email.)</span>
+          </td></tr>
+        </table>
+      </td></tr>
+      <tr><td style="padding:14px 32px 10px">${joinButton(link)}</td></tr>`});
+
+  const text = `${body.trim()}
+${teammates.length ? `\n${values.group}: ${teammates.map(tidyName).join(', ')}\n` : ''}
+Just reply to this email. We read every message.
+${link ? `Join the class (Entrar na aula): ${link}\n` : ''}
+Questions? WhatsApp ${CONTACT.name}: ${CONTACT.phone}
+
+BrightPath Solutions
+You are receiving this email because you signed up at ${origin}.`;
+
+  return {subject: title, html, text};
+}

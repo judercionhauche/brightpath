@@ -462,3 +462,11 @@ progress::-moz-progress-bar { background: var(--gold); border-radius: 99px; }
 .ranking em { text-align: right; font-style: normal; font-weight: 750; font-variant-numeric: tabular-nums; }
 @media (min-width: 700px) { .score-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1000px) { .score-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Absence follow-up */
+.class-pick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; }
+.class-pick label { font-size: .88rem; font-weight: 650; }
+.class-pick label span { color: var(--soft); font-weight: 500; }
+.class-pick select { padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font: inherit; }
+.js .class-pick .go { display: none; }
+.team-status .state.bad { background: var(--bad-wash); color: var(--bad); }

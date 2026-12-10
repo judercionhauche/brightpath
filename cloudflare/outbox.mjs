@@ -88,6 +88,7 @@ function build(draft, student, env, origin, lessons) {
 export const emailTabs = active => `<nav class="subtabs" aria-label="Email type">
     <a href="/staff/email"${active === 'welcome' ? ' aria-current="page"' : ''}>Welcome email</a>
     <a href="/staff/email/groups"${active === 'groups' ? ' aria-current="page"' : ''}>Group emails <span lang="pt-MZ">· Grupos</span></a>
+    <a href="/staff/email/absent"${active === 'absent' ? ' aria-current="page"' : ''}>Absence follow-up <span lang="pt-MZ">· Faltas</span></a>
   </nav>`;
 
 function page(draft, numbers, {errors = {}, flash = '', flashKind = 'ok', test = '', sample, ready}) {
